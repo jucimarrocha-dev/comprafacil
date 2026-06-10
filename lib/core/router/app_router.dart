@@ -6,6 +6,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/budget/presentation/screens/budget_screen.dart';
 import '../../features/family/presentation/screens/family_screen.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
+import '../../features/reminders/presentation/screens/reminders_screen.dart';
 import '../../features/reports/presentation/screens/report_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/lists_screen.dart';
@@ -46,6 +47,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reports',
         builder: (context, state) => const ReportScreen(),
+      ),
+      GoRoute(
+        path: '/reminders',
+        builder: (context, state) => const RemindersScreen(),
       ),
       GoRoute(
         path: '/list/:id',

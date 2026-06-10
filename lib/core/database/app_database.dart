@@ -4,6 +4,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'daos/budget_dao.dart';
 import 'daos/inventory_dao.dart';
 import 'daos/product_dao.dart';
+import 'daos/reminder_dao.dart';
 import 'daos/shopping_list_dao.dart';
 import 'tables.dart';
 
@@ -20,8 +21,9 @@ part 'app_database.g.dart';
     InventoryItems,
     PriceRecords,
     MonthlyBudgets,
+    Reminders,
   ],
-  daos: [ShoppingListDao, ProductDao, InventoryDao, BudgetDao],
+  daos: [ShoppingListDao, ProductDao, InventoryDao, BudgetDao, ReminderDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'comprafacil'));
@@ -30,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,6 +50,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             // v3: mercado da compra (comparador de preços).
             await m.addColumn(shoppingLists, shoppingLists.storeName);
+          }
+          if (from < 4) {
+            // v4: lembretes de compra.
+            await m.createTable(reminders);
           }
         },
       );

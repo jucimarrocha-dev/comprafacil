@@ -72,3 +72,22 @@ class StoreSpend {
   final String store;
   final double total;
 }
+
+/// Sugestão preditiva: "você compra X a cada N dias".
+class PurchaseSuggestion {
+  const PurchaseSuggestion({
+    required this.productId,
+    required this.name,
+    required this.avgDays,
+    required this.daysSince,
+  });
+
+  final String productId;
+  final String name;
+
+  /// Intervalo médio entre compras (dias).
+  final double avgDays;
+
+  /// Dias desde a última compra.
+  final int daysSince;
+}

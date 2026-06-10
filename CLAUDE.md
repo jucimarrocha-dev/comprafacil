@@ -56,7 +56,9 @@ Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/d
 - [x] Schema local v2: categorias com ids canônicos (`kSeedCategories`), isDirty em todas as tabelas sincronizáveis
 - [x] `env.dart` (gitignored) tem as chaves; schema remoto em `supabase/schema.sql`
 - [x] Fotos sincronizam via Storage (upload no push, download no pull)
-- [ ] Fase Android (final): login Google + notificações + teste 2 aparelhos
+- [x] Comparador de preços: mercado ao concluir, histórico na ficha, relatórios por mercado/top produtos/evolução
+- [x] Lembretes (`/reminders`): manuais com notificação agendada + preditivos com toggle (flutter_local_notifications; tabela local, não sincroniza)
+- [ ] Fase Android (final): login Google + permissão POST_NOTIFICATIONS + teste 2 aparelhos
 
 ### Sprint 2 (concluído)
 

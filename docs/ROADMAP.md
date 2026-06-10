@@ -36,11 +36,12 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Fotos: upload no push + download no pull (bucket `product-photos`)
 - [ ] **Fase final (celular)**: login Google + notificações locais + teste em 2 aparelhos
 
-## Sprint 4 — Inteligência
+## Sprint 4 — Inteligência ◐ parcial
 
-- [ ] Código de barras (mobile_scanner + Open Food Facts)
-- [ ] Lembretes preditivos por histórico
-- [ ] Reconhecimento por foto / OCR de nota fiscal / lista por voz
+- [x] Lembretes preditivos por histórico (toggle on/off, máx. 1 notificação/dia, sugestões com "adicionar à lista")
+- [x] Lembretes manuais com notificação local (data/hora + recorrência; schema v4, locais ao dispositivo)
+- [ ] Código de barras (mobile_scanner + Open Food Facts) — requer celular
+- [ ] Reconhecimento por foto / OCR de nota fiscal / lista por voz — requer celular
 
 ## Sprint 5 — Análise ◐ antecipado (testável no PC)
 

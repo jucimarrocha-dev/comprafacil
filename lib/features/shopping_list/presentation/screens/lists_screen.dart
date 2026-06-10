@@ -10,6 +10,7 @@ import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../auth/presentation/providers.dart';
 import '../../../family/presentation/providers.dart';
+import '../../../reminders/presentation/providers.dart';
 import '../providers.dart';
 import '../widgets/list_form_dialog.dart';
 
@@ -21,6 +22,8 @@ class ListsScreen extends ConsumerWidget {
     final lists = ref.watch(listsProvider);
     final session = ref.watch(sessionProvider);
     final family = ref.watch(familyProvider);
+    // Inicializa/agenda as notificações de lembretes na abertura.
+    ref.watch(reminderSchedulerProvider);
     final showFamilyBanner =
         session != null && family.hasValue && family.value == null;
 
@@ -49,6 +52,8 @@ class ListsScreen extends ConsumerWidget {
               switch (action) {
                 case 'theme':
                   ref.read(themeModeProvider.notifier).toggle();
+                case 'reminders':
+                  context.push('/reminders');
                 case 'family':
                   context.push('/family');
                 case 'login':
@@ -70,6 +75,8 @@ class ListsScreen extends ConsumerWidget {
               }
             },
             itemBuilder: (context) => [
+              const PopupMenuItem(
+                  value: 'reminders', child: Text('Lembretes')),
               const PopupMenuItem(
                   value: 'theme', child: Text('Alternar tema')),
               if (session != null)

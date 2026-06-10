@@ -129,6 +129,25 @@ class PriceRecords extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Lembretes manuais de compra (locais ao dispositivo — não sincronizam,
+/// pois as notificações são por aparelho).
+@DataClassName('Reminder')
+class Reminders extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text()();
+
+  /// Próxima notificação.
+  DateTimeColumn get nextDate => dateTime()();
+
+  /// Repetição em dias (null = uma única vez).
+  IntColumn get repeatDays => integer().nullable()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Orçamento mensal global (Sprint 2).
 @DataClassName('MonthlyBudget')
 class MonthlyBudgets extends Table {
