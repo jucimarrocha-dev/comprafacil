@@ -69,4 +69,9 @@ class ShoppingListDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> updateItem(String id, ListItemsCompanion changes) =>
       (update(listItems)..where((t) => t.id.equals(id))).write(changes);
+
+  // ---------- Histórico de preços ----------
+
+  Future<void> insertPriceRecord(PriceRecordsCompanion entry) =>
+      into(priceRecords).insert(entry);
 }

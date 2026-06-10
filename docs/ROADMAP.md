@@ -11,9 +11,10 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Marcar comprado com registro de preço
 - [x] Totalizador previsto vs. gasto + barra de progresso
 - [x] Compartilhar lista como texto (WhatsApp)
-- [ ] Modo Mercado (tela simplificada, agrupada por corredor, fonte grande)
-- [ ] Undo ao marcar/excluir (snackbar 5s)
-- [ ] Pré-preencher preço com último preço pago
+- [x] Modo Mercado (tela simplificada, agrupada por corredor, fonte grande)
+- [x] Undo ao excluir (snackbar 5s com Desfazer)
+- [x] Pré-preencher preço com último preço pago
+- [x] Concluir compra → grava PriceRecord (antecipado do Sprint 2)
 - [ ] Testes de unidade dos repositórios
 
 ## Sprint 2 — Orçamento, Estoque e Fotos

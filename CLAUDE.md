@@ -57,7 +57,8 @@ Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/d
 - [x] Totalizador previsto vs. gasto + barra de progresso
 - [x] Autocomplete de produtos por histórico
 - [x] Compartilhar lista como texto, duplicar lista
-- [ ] Modo Mercado (tela dedicada simplificada)
+- [x] Modo Mercado (rota `/list/:id/shopping`), undo ao excluir
+- [x] Concluir compra grava PriceRecord; último preço pré-preenche o dialog
 - [ ] Notificações, orçamento mensal, estoque, fotos → ver `docs/ROADMAP.md`
 
 ## Convenções

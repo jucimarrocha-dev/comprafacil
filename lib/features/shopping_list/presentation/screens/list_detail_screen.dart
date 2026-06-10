@@ -37,6 +37,20 @@ class ListDetailScreen extends ConsumerWidget {
         title: Text(list?.name ?? ''),
         actions: [
           IconButton(
+            tooltip: 'Modo Mercado',
+            icon: const Icon(Icons.storefront_outlined),
+            onPressed: list == null
+                ? null
+                : () {
+                    if (list.status == ListStatus.planning) {
+                      ref
+                          .read(shoppingListRepositoryProvider)
+                          .setStatus(listId, ListStatus.shopping);
+                    }
+                    context.push('/list/$listId/shopping');
+                  },
+          ),
+          IconButton(
             tooltip: 'Editar lista',
             icon: const Icon(Icons.edit_outlined),
             onPressed: list == null ? null : () => _editList(context, ref, list),
@@ -56,9 +70,20 @@ class ListDetailScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: FilledButton.tonalIcon(
-                onPressed: () => ref
-                    .read(shoppingListRepositoryProvider)
-                    .setStatus(listId, ListStatus.done),
+                onPressed: () async {
+                  await ref
+                      .read(shoppingListRepositoryProvider)
+                      .completeList(listId);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Compra concluída! Preços salvos no histórico.',
+                        ),
+                      ),
+                    );
+                  }
+                },
                 icon: const Icon(Icons.check),
                 label: const Text('Concluir compra'),
               ),
@@ -180,7 +205,14 @@ class _ItemTile extends ConsumerWidget {
       onDismissed: (_) {
         repo.removeItem(item.id);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${entry.product.name} removido')),
+          SnackBar(
+            content: Text('${entry.product.name} removido'),
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: 'Desfazer',
+              onPressed: () => repo.restoreItem(item.id),
+            ),
+          ),
         );
       },
       child: CheckboxListTile(
@@ -200,11 +232,16 @@ class _ItemTile extends ConsumerWidget {
             await repo.toggleItem(item.id, checked: false);
             return;
           }
+          // Pré-preenche com o preço já informado ou o último preço pago.
+          final initialPrice = item.unitPrice ??
+              await ref
+                  .read(productRepositoryProvider)
+                  .lastPrice(entry.product.id);
           if (!context.mounted) return;
           final price = await showPriceDialog(
             context,
             productName: entry.product.name,
-            initialPrice: item.unitPrice,
+            initialPrice: initialPrice,
           );
           if (price == null) return; // cancelou — não marca
           await repo.toggleItem(

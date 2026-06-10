@@ -76,6 +76,27 @@ class DriftShoppingListRepository implements ShoppingListRepository {
       );
 
   @override
+  Future<void> completeList(String id) async {
+    final items = await _db.shoppingListDao.getItems(id);
+    final now = DateTime.now();
+    await _db.transaction(() async {
+      for (final item in items) {
+        if (item.isChecked && item.unitPrice != null && item.unitPrice! > 0) {
+          await _db.shoppingListDao.insertPriceRecord(
+            PriceRecordsCompanion.insert(
+              id: _uuid.v4(),
+              productId: item.productId,
+              price: item.unitPrice!,
+              date: now,
+            ),
+          );
+        }
+      }
+      await setStatus(id, ListStatus.done);
+    });
+  }
+
+  @override
   Future<String> duplicateList(String id) async {
     final source = await _db.shoppingListDao.getList(id);
     if (source == null) throw StateError('Lista não encontrada: $id');
@@ -163,6 +184,16 @@ class DriftShoppingListRepository implements ShoppingListRepository {
         itemId,
         ListItemsCompanion(
           deletedAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+          isDirty: const Value(true),
+        ),
+      );
+
+  @override
+  Future<void> restoreItem(String itemId) => _db.shoppingListDao.updateItem(
+        itemId,
+        ListItemsCompanion(
+          deletedAt: const Value(null),
           updatedAt: Value(DateTime.now()),
           isDirty: const Value(true),
         ),

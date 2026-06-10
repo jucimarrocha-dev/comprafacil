@@ -15,6 +15,10 @@ abstract interface class ShoppingListRepository {
   Future<void> deleteList(String id);
   Future<String> duplicateList(String id);
 
+  /// Conclui a compra: marca como done e grava o histórico de preços
+  /// (PriceRecord) dos itens comprados com preço informado.
+  Future<void> completeList(String id);
+
   Future<void> addItem({
     required String listId,
     required String productName,
@@ -25,6 +29,9 @@ abstract interface class ShoppingListRepository {
   });
   Future<void> toggleItem(String itemId, {required bool checked, double? unitPrice});
   Future<void> removeItem(String itemId);
+
+  /// Desfaz um removeItem (limpa o soft delete).
+  Future<void> restoreItem(String itemId);
 }
 
 abstract interface class ProductRepository {

@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/lists_screen.dart';
+import '../../features/shopping_list/presentation/screens/shopping_mode_screen.dart';
 
 final appRouter = GoRouter(
   routes: [
@@ -10,6 +11,13 @@ final appRouter = GoRouter(
       path: '/list/:id',
       builder: (context, state) =>
           ListDetailScreen(listId: state.pathParameters['id']!),
+      routes: [
+        GoRoute(
+          path: 'shopping',
+          builder: (context, state) =>
+              ShoppingModeScreen(listId: state.pathParameters['id']!),
+        ),
+      ],
     ),
   ],
 );
