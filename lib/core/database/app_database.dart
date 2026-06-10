@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -44,6 +44,10 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(priceRecords, priceRecords.isDirty);
             await m.addColumn(monthlyBudgets, monthlyBudgets.isDirty);
             await _migrateToCanonicalCategoryIds();
+          }
+          if (from < 3) {
+            // v3: mercado da compra (comparador de preços).
+            await m.addColumn(shoppingLists, shoppingLists.storeName);
           }
         },
       );

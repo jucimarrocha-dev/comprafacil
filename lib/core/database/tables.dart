@@ -65,6 +65,9 @@ class ShoppingLists extends Table {
 
   /// Valor previsto da compra (orçamento da lista).
   RealColumn get budget => real().nullable()();
+
+  /// Mercado onde a compra foi feita (perguntado ao concluir).
+  TextColumn get storeName => text().nullable()();
   IntColumn get status => intEnum<ListStatus>()
       .withDefault(Constant(ListStatus.planning.index))();
   DateTimeColumn get createdAt => dateTime()();

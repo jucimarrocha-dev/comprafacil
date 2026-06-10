@@ -882,6 +882,12 @@ class $ShoppingListsTable extends ShoppingLists
   late final GeneratedColumn<double> budget = GeneratedColumn<double>(
       'budget', aliasedName, true,
       type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _storeNameMeta =
+      const VerificationMeta('storeName');
+  @override
+  late final GeneratedColumn<String> storeName = GeneratedColumn<String>(
+      'store_name', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   late final GeneratedColumnWithTypeConverter<ListStatus, int> status =
       GeneratedColumn<int>('status', aliasedName, false,
@@ -928,6 +934,7 @@ class $ShoppingListsTable extends ShoppingLists
         id,
         name,
         budget,
+        storeName,
         status,
         createdAt,
         updatedAt,
@@ -959,6 +966,10 @@ class $ShoppingListsTable extends ShoppingLists
     if (data.containsKey('budget')) {
       context.handle(_budgetMeta,
           budget.isAcceptableOrUnknown(data['budget']!, _budgetMeta));
+    }
+    if (data.containsKey('store_name')) {
+      context.handle(_storeNameMeta,
+          storeName.isAcceptableOrUnknown(data['store_name']!, _storeNameMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1001,6 +1012,8 @@ class $ShoppingListsTable extends ShoppingLists
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       budget: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}budget']),
+      storeName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store_name']),
       status: $ShoppingListsTable.$converterstatus.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}status'])!),
@@ -1032,6 +1045,9 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
 
   /// Valor previsto da compra (orçamento da lista).
   final double? budget;
+
+  /// Mercado onde a compra foi feita (perguntado ao concluir).
+  final String? storeName;
   final ListStatus status;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1042,6 +1058,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       {required this.id,
       required this.name,
       this.budget,
+      this.storeName,
       required this.status,
       required this.createdAt,
       required this.updatedAt,
@@ -1055,6 +1072,9 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || budget != null) {
       map['budget'] = Variable<double>(budget);
+    }
+    if (!nullToAbsent || storeName != null) {
+      map['store_name'] = Variable<String>(storeName);
     }
     {
       map['status'] =
@@ -1078,6 +1098,9 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       name: Value(name),
       budget:
           budget == null && nullToAbsent ? const Value.absent() : Value(budget),
+      storeName: storeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storeName),
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1098,6 +1121,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       budget: serializer.fromJson<double?>(json['budget']),
+      storeName: serializer.fromJson<String?>(json['storeName']),
       status: $ShoppingListsTable.$converterstatus
           .fromJson(serializer.fromJson<int>(json['status'])),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1114,6 +1138,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'budget': serializer.toJson<double?>(budget),
+      'storeName': serializer.toJson<String?>(storeName),
       'status': serializer
           .toJson<int>($ShoppingListsTable.$converterstatus.toJson(status)),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1128,6 +1153,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           {String? id,
           String? name,
           Value<double?> budget = const Value.absent(),
+          Value<String?> storeName = const Value.absent(),
           ListStatus? status,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -1138,6 +1164,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
         id: id ?? this.id,
         name: name ?? this.name,
         budget: budget.present ? budget.value : this.budget,
+        storeName: storeName.present ? storeName.value : this.storeName,
         status: status ?? this.status,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -1150,6 +1177,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       budget: data.budget.present ? data.budget.value : this.budget,
+      storeName: data.storeName.present ? data.storeName.value : this.storeName,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1166,6 +1194,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('budget: $budget, ')
+          ..write('storeName: $storeName, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1177,8 +1206,8 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, budget, status, createdAt,
-      updatedAt, completedAt, deletedAt, isDirty);
+  int get hashCode => Object.hash(id, name, budget, storeName, status,
+      createdAt, updatedAt, completedAt, deletedAt, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1186,6 +1215,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           other.id == this.id &&
           other.name == this.name &&
           other.budget == this.budget &&
+          other.storeName == this.storeName &&
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1198,6 +1228,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
   final Value<String> id;
   final Value<String> name;
   final Value<double?> budget;
+  final Value<String?> storeName;
   final Value<ListStatus> status;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1209,6 +1240,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.budget = const Value.absent(),
+    this.storeName = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1221,6 +1253,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     required String id,
     required String name,
     this.budget = const Value.absent(),
+    this.storeName = const Value.absent(),
     this.status = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -1236,6 +1269,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<double>? budget,
+    Expression<String>? storeName,
     Expression<int>? status,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1248,6 +1282,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (budget != null) 'budget': budget,
+      if (storeName != null) 'store_name': storeName,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1262,6 +1297,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       {Value<String>? id,
       Value<String>? name,
       Value<double?>? budget,
+      Value<String?>? storeName,
       Value<ListStatus>? status,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -1273,6 +1309,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       id: id ?? this.id,
       name: name ?? this.name,
       budget: budget ?? this.budget,
+      storeName: storeName ?? this.storeName,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1294,6 +1331,9 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     }
     if (budget.present) {
       map['budget'] = Variable<double>(budget.value);
+    }
+    if (storeName.present) {
+      map['store_name'] = Variable<String>(storeName.value);
     }
     if (status.present) {
       map['status'] = Variable<int>(
@@ -1326,6 +1366,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('budget: $budget, ')
+          ..write('storeName: $storeName, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3814,6 +3855,7 @@ typedef $$ShoppingListsTableCreateCompanionBuilder = ShoppingListsCompanion
   required String id,
   required String name,
   Value<double?> budget,
+  Value<String?> storeName,
   Value<ListStatus> status,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -3827,6 +3869,7 @@ typedef $$ShoppingListsTableUpdateCompanionBuilder = ShoppingListsCompanion
   Value<String> id,
   Value<String> name,
   Value<double?> budget,
+  Value<String?> storeName,
   Value<ListStatus> status,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -3874,6 +3917,9 @@ class $$ShoppingListsTableFilterComposer
 
   ColumnFilters<double> get budget => $composableBuilder(
       column: $table.budget, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get storeName => $composableBuilder(
+      column: $table.storeName, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<ListStatus, ListStatus, int> get status =>
       $composableBuilder(
@@ -3935,6 +3981,9 @@ class $$ShoppingListsTableOrderingComposer
   ColumnOrderings<double> get budget => $composableBuilder(
       column: $table.budget, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get storeName => $composableBuilder(
+      column: $table.storeName, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get status => $composableBuilder(
       column: $table.status, builder: (column) => ColumnOrderings(column));
 
@@ -3971,6 +4020,9 @@ class $$ShoppingListsTableAnnotationComposer
 
   GeneratedColumn<double> get budget =>
       $composableBuilder(column: $table.budget, builder: (column) => column);
+
+  GeneratedColumn<String> get storeName =>
+      $composableBuilder(column: $table.storeName, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<ListStatus, int> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -4038,6 +4090,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             Value<String> id = const Value.absent(),
             Value<String> name = const Value.absent(),
             Value<double?> budget = const Value.absent(),
+            Value<String?> storeName = const Value.absent(),
             Value<ListStatus> status = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -4050,6 +4103,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             id: id,
             name: name,
             budget: budget,
+            storeName: storeName,
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -4062,6 +4116,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             required String id,
             required String name,
             Value<double?> budget = const Value.absent(),
+            Value<String?> storeName = const Value.absent(),
             Value<ListStatus> status = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -4074,6 +4129,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             id: id,
             name: name,
             budget: budget,
+            storeName: storeName,
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,

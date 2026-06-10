@@ -103,4 +103,112 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
       return result;
     });
   }
+
+  /// Total gasto por mês nos últimos [months] meses (mais antigo primeiro).
+  Stream<List<MonthlySpend>> watchMonthlyTotals(int months) {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month - (months - 1));
+
+    final query = _doneItemsQuery()
+      ..where(shoppingLists.completedAt.isBiggerOrEqualValue(start));
+
+    return query.watch().map((rows) {
+      final totals = <(int, int), double>{};
+      for (final row in rows) {
+        final list = row.readTable(shoppingLists);
+        final item = row.readTable(listItems);
+        final d = list.completedAt;
+        if (d == null) continue;
+        final key = (d.year, d.month);
+        totals[key] =
+            (totals[key] ?? 0) + item.quantity * (item.unitPrice ?? 0);
+      }
+      return [
+        for (var i = months - 1; i >= 0; i--)
+          () {
+            final d = DateTime(now.year, now.month - i);
+            return MonthlySpend(
+              year: d.year,
+              month: d.month,
+              total: totals[(d.year, d.month)] ?? 0,
+            );
+          }(),
+      ];
+    });
+  }
+
+  /// Top produtos do mês por gasto.
+  Stream<List<ProductSpend>> watchTopProducts(
+    int year,
+    int month, {
+    int limit = 5,
+  }) {
+    final start = DateTime(year, month);
+    final end = DateTime(year, month + 1);
+
+    final query = _doneItemsQuery()
+      ..where(
+        shoppingLists.completedAt.isBiggerOrEqualValue(start) &
+            shoppingLists.completedAt.isSmallerThanValue(end),
+      );
+
+    return query.watch().map((rows) {
+      final totals = <String, double>{};
+      for (final row in rows) {
+        final item = row.readTable(listItems);
+        final product = row.readTableOrNull(products);
+        final name = product?.name ?? '?';
+        totals[name] =
+            (totals[name] ?? 0) + item.quantity * (item.unitPrice ?? 0);
+      }
+      final result = [
+        for (final e in totals.entries)
+          ProductSpend(name: e.key, total: e.value),
+      ]..sort((a, b) => b.total.compareTo(a.total));
+      return result.take(limit).toList();
+    });
+  }
+
+  /// Gasto por mercado no mês.
+  Stream<List<StoreSpend>> watchSpendByStore(int year, int month) {
+    final start = DateTime(year, month);
+    final end = DateTime(year, month + 1);
+
+    final query = _doneItemsQuery()
+      ..where(
+        shoppingLists.completedAt.isBiggerOrEqualValue(start) &
+            shoppingLists.completedAt.isSmallerThanValue(end),
+      );
+
+    return query.watch().map((rows) {
+      final totals = <String, double>{};
+      for (final row in rows) {
+        final list = row.readTable(shoppingLists);
+        final item = row.readTable(listItems);
+        final store = list.storeName ?? 'Sem mercado';
+        totals[store] =
+            (totals[store] ?? 0) + item.quantity * (item.unitPrice ?? 0);
+      }
+      return [
+        for (final e in totals.entries)
+          StoreSpend(store: e.key, total: e.value),
+      ]..sort((a, b) => b.total.compareTo(a.total));
+    });
+  }
+
+  /// Itens comprados (com preço) de listas concluídas, com produto resolvido.
+  JoinedSelectStatement<HasResultSet, dynamic> _doneItemsQuery() {
+    return (select(listItems)
+          ..where(
+            (t) =>
+                t.deletedAt.isNull() &
+                t.isChecked.equals(true) &
+                t.unitPrice.isNotNull(),
+          ))
+        .join([
+      innerJoin(shoppingLists, shoppingLists.id.equalsExp(listItems.listId)),
+      leftOuterJoin(products, products.id.equalsExp(listItems.productId)),
+    ])
+      ..where(shoppingLists.status.equalsValue(ListStatus.done));
+  }
 }

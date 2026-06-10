@@ -74,4 +74,20 @@ class ShoppingListDao extends DatabaseAccessor<AppDatabase>
 
   Future<void> insertPriceRecord(PriceRecordsCompanion entry) =>
       into(priceRecords).insert(entry);
+
+  /// Mercados usados recentemente (para sugestões ao concluir compra).
+  Future<List<String>> recentStores({int limit = 6}) async {
+    final rows = await (select(shoppingLists)
+          ..where((t) => t.storeName.isNotNull())
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+          ..limit(50))
+        .get();
+    final seen = <String>{};
+    for (final row in rows) {
+      final store = row.storeName;
+      if (store != null && store.isNotEmpty) seen.add(store);
+      if (seen.length >= limit) break;
+    }
+    return seen.toList();
+  }
 }

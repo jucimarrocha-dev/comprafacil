@@ -15,9 +15,12 @@ abstract interface class ShoppingListRepository {
   Future<void> deleteList(String id);
   Future<String> duplicateList(String id);
 
-  /// Conclui a compra: marca como done e grava o histórico de preços
-  /// (PriceRecord) dos itens comprados com preço informado.
-  Future<void> completeList(String id);
+  /// Conclui a compra: marca como done, grava o histórico de preços
+  /// (PriceRecord, com o mercado) e atualiza o estoque.
+  Future<void> completeList(String id, {String? storeName});
+
+  /// Mercados usados recentemente (sugestões ao concluir).
+  Future<List<String>> recentStores();
 
   Future<void> addItem({
     required String listId,
@@ -38,6 +41,9 @@ abstract interface class ProductRepository {
   Stream<List<Category>> watchCategories();
   Future<List<Product>> search(String query);
   Future<double?> lastPrice(String productId);
+
+  /// Histórico de preços (mais recentes primeiro).
+  Future<List<PriceRecord>> priceHistory(String productId);
 
   /// Atualiza a ficha do produto. [photoPath] só é gravado se não for null.
   Future<void> updateProduct(

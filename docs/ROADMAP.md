@@ -42,8 +42,9 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [ ] Lembretes preditivos por histórico
 - [ ] Reconhecimento por foto / OCR de nota fiscal / lista por voz
 
-## Sprint 5 — Análise
+## Sprint 5 — Análise ◐ antecipado (testável no PC)
 
-- [ ] Comparador de preços por mercado
-- [ ] Relatórios avançados
+- [x] Mercado da compra: dialog ao concluir + schema v3 (`store_name`, migração remota em `supabase/migrations/002_store_name.sql`)
+- [x] Histórico de preços na ficha do produto (menor preço destacado ⭐)
+- [x] Relatórios: por mercado, top produtos, evolução 6 meses
 - [ ] Receitas pelo estoque

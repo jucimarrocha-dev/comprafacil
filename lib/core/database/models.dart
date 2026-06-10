@@ -43,3 +43,32 @@ class CategorySpend {
   final String icon;
   final double total;
 }
+
+/// Total gasto num mês (evolução mensal).
+class MonthlySpend {
+  const MonthlySpend({
+    required this.year,
+    required this.month,
+    required this.total,
+  });
+
+  final int year;
+  final int month;
+  final double total;
+}
+
+/// Gasto agregado por produto (top produtos do mês).
+class ProductSpend {
+  const ProductSpend({required this.name, required this.total});
+
+  final String name;
+  final double total;
+}
+
+/// Gasto agregado por mercado.
+class StoreSpend {
+  const StoreSpend({required this.store, required this.total});
+
+  final String store;
+  final double total;
+}

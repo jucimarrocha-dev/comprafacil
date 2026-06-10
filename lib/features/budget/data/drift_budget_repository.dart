@@ -25,6 +25,18 @@ class DriftBudgetRepository implements BudgetRepository {
       _db.budgetDao.watchSpendByCategory(year, month);
 
   @override
+  Stream<List<MonthlySpend>> watchMonthlyTotals(int months) =>
+      _db.budgetDao.watchMonthlyTotals(months);
+
+  @override
+  Stream<List<ProductSpend>> watchTopProducts(int year, int month) =>
+      _db.budgetDao.watchTopProducts(year, month);
+
+  @override
+  Stream<List<StoreSpend>> watchSpendByStore(int year, int month) =>
+      _db.budgetDao.watchSpendByStore(year, month);
+
+  @override
   Future<void> setLimit(int year, int month, double limit) async {
     final existing = await _db.budgetDao.getBudget(year, month);
     if (existing != null) {

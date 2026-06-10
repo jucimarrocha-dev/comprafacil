@@ -11,6 +11,7 @@ import 'dart:io';
 
 import '../widgets/add_item_sheet.dart';
 import '../widgets/budget_bar.dart';
+import '../widgets/conclude_dialog.dart';
 import '../widgets/list_form_dialog.dart';
 import '../widgets/price_dialog.dart';
 import '../widgets/product_sheet.dart';
@@ -74,9 +75,15 @@ class ListDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: FilledButton.tonalIcon(
                 onPressed: () async {
-                  await ref
-                      .read(shoppingListRepositoryProvider)
-                      .completeList(listId);
+                  final repo = ref.read(shoppingListRepositoryProvider);
+                  final stores = await repo.recentStores();
+                  if (!context.mounted) return;
+                  final result = await showConcludeDialog(context, stores);
+                  if (result == null) return;
+                  await repo.completeList(
+                    listId,
+                    storeName: result.$2.isEmpty ? null : result.$2,
+                  );
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(

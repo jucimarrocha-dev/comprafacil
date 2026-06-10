@@ -76,10 +76,20 @@ class DriftShoppingListRepository implements ShoppingListRepository {
       );
 
   @override
-  Future<void> completeList(String id) async {
+  Future<void> completeList(String id, {String? storeName}) async {
     final items = await _db.shoppingListDao.getItems(id);
     final now = DateTime.now();
     await _db.transaction(() async {
+      if (storeName != null && storeName.isNotEmpty) {
+        await _db.shoppingListDao.updateList(
+          id,
+          ShoppingListsCompanion(
+            storeName: Value(storeName),
+            updatedAt: Value(now),
+            isDirty: const Value(true),
+          ),
+        );
+      }
       for (final item in items) {
         if (!item.isChecked) continue;
         // Histórico de preços (comparador/relatórios/sugestões).
@@ -89,6 +99,11 @@ class DriftShoppingListRepository implements ShoppingListRepository {
               id: _uuid.v4(),
               productId: item.productId,
               price: item.unitPrice!,
+              storeName: Value(
+                (storeName != null && storeName.isNotEmpty)
+                    ? storeName
+                    : null,
+              ),
               date: now,
             ),
           );
@@ -99,6 +114,9 @@ class DriftShoppingListRepository implements ShoppingListRepository {
       await setStatus(id, ListStatus.done);
     });
   }
+
+  @override
+  Future<List<String>> recentStores() => _db.shoppingListDao.recentStores();
 
   Future<void> _addStock(
     String productId,
@@ -245,6 +263,10 @@ class DriftProductRepository implements ProductRepository {
   @override
   Future<double?> lastPrice(String productId) =>
       _db.productDao.lastPrice(productId);
+
+  @override
+  Future<List<PriceRecord>> priceHistory(String productId) =>
+      _db.productDao.priceHistory(productId);
 
   @override
   Future<void> updateProduct(

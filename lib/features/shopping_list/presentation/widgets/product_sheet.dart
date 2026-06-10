@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:intl/intl.dart';
+
 import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/currency.dart';
 import '../providers.dart';
 
 /// Ficha do produto: foto, marca e observações.
@@ -53,7 +56,7 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -122,6 +125,8 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
             icon: const Icon(Icons.save_outlined),
             label: const Text('Salvar'),
           ),
+          const SizedBox(height: 8),
+          _PriceHistory(productId: widget.product.id),
         ],
       ),
     );
@@ -190,5 +195,67 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
           photoPath: _photoPath,
         );
     if (mounted) Navigator.pop(context);
+  }
+}
+
+/// Histórico de preços do produto, com o menor preço destacado.
+class _PriceHistory extends ConsumerWidget {
+  const _PriceHistory({required this.productId});
+
+  final String productId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FutureBuilder<List<PriceRecord>>(
+      future: ref.read(productRepositoryProvider).priceHistory(productId),
+      builder: (context, snapshot) {
+        final records = snapshot.data ?? const <PriceRecord>[];
+        if (records.isEmpty) return const SizedBox.shrink();
+
+        final minPrice =
+            records.map((r) => r.price).reduce((a, b) => a < b ? a : b);
+        final dateFormat = DateFormat('dd/MM/yy');
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Divider(height: 24),
+            Text(
+              'Histórico de preços',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            for (final r in records)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${dateFormat.format(r.date)}'
+                        '${r.storeName != null ? '  •  ${r.storeName}' : ''}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    Text(
+                      formatCurrency(r.price),
+                      style: TextStyle(
+                        fontWeight: r.price == minPrice
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: r.price == minPrice ? Colors.green : null,
+                      ),
+                    ),
+                    if (r.price == minPrice) ...[
+                      const SizedBox(width: 4),
+                      const Icon(Icons.star, size: 14, color: Colors.green),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }

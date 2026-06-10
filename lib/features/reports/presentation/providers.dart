@@ -12,3 +12,21 @@ final spendByCategoryProvider =
         .watchSpendByCategory(year, month);
   },
 );
+
+final monthlyTotalsProvider = StreamProvider.autoDispose<List<MonthlySpend>>(
+  (ref) => ref.watch(budgetRepositoryProvider).watchMonthlyTotals(6),
+);
+
+final topProductsProvider = StreamProvider.autoDispose<List<ProductSpend>>(
+  (ref) {
+    final (year, month) = ref.watch(selectedMonthProvider);
+    return ref.watch(budgetRepositoryProvider).watchTopProducts(year, month);
+  },
+);
+
+final spendByStoreProvider = StreamProvider.autoDispose<List<StoreSpend>>(
+  (ref) {
+    final (year, month) = ref.watch(selectedMonthProvider);
+    return ref.watch(budgetRepositoryProvider).watchSpendByStore(year, month);
+  },
+);
