@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app.dart';
+import '../../../../core/backup/backup_service.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/currency.dart';
 import '../providers.dart';
@@ -31,9 +32,33 @@ class ListsScreen extends ConsumerWidget {
             onPressed: () => context.push('/budget'),
           ),
           IconButton(
-            tooltip: 'Alternar tema',
-            icon: const Icon(Icons.brightness_6_outlined),
-            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+            tooltip: 'Relatório do mês',
+            icon: const Icon(Icons.bar_chart_outlined),
+            onPressed: () => context.push('/reports'),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (action) async {
+              switch (action) {
+                case 'theme':
+                  ref.read(themeModeProvider.notifier).toggle();
+                case 'backup':
+                  final path = await BackupService(
+                    ref.read(appDatabaseProvider),
+                  ).exportToJson();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Backup salvo em:\n$path'),
+                        duration: const Duration(seconds: 6),
+                      ),
+                    );
+                  }
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'theme', child: Text('Alternar tema')),
+              PopupMenuItem(value: 'backup', child: Text('Exportar backup')),
+            ],
           ),
         ],
       ),

@@ -38,4 +38,12 @@ abstract interface class ProductRepository {
   Stream<List<Category>> watchCategories();
   Future<List<Product>> search(String query);
   Future<double?> lastPrice(String productId);
+
+  /// Atualiza a ficha do produto. [photoPath] só é gravado se não for null.
+  Future<void> updateProduct(
+    String id, {
+    String? brand,
+    String? notes,
+    String? photoPath,
+  });
 }

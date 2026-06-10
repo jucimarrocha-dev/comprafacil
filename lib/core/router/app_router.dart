@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/budget/presentation/screens/budget_screen.dart';
+import '../../features/reports/presentation/screens/report_screen.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/lists_screen.dart';
@@ -16,6 +17,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/budget',
       builder: (context, state) => const BudgetScreen(),
+    ),
+    GoRoute(
+      path: '/reports',
+      builder: (context, state) => const ReportScreen(),
     ),
     GoRoute(
       path: '/list/:id',

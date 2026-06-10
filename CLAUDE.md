@@ -49,11 +49,14 @@ lib/
 
 Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/data/presentation.
 
-## Estado atual (Sprint 2 em andamento)
+## Estado atual (Sprint 2 concluído)
 
 - [x] Estoque doméstico (`/inventory`): entrada automática ao concluir compra, +/- manual, mínimo configurável, "acabando" → adicionar à próxima lista
 - [x] Orçamento mensal (`/budget`): limite por mês, gasto real (compras concluídas), alertas in-app 80/90/100%
-- [ ] Fotos de produto, relatório por categoria, export JSON
+- [x] Ficha do produto (toque no avatar do item): foto (image_picker), marca, observações
+- [x] Relatório por categoria (`/reports`) com navegação por mês
+- [x] Backup JSON (menu ⋮ na home) — importação pendente
+- Próximo: Sprint 3 (sincronização familiar + login Google) — ver `docs/ARQUITETURA.md`
 
 ### Sprint 1 (concluído)
 

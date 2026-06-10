@@ -7,10 +7,13 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
 import '../providers.dart';
+import 'dart:io';
+
 import '../widgets/add_item_sheet.dart';
 import '../widgets/budget_bar.dart';
 import '../widgets/list_form_dialog.dart';
 import '../widgets/price_dialog.dart';
+import '../widgets/product_sheet.dart';
 
 class ListDetailScreen extends ConsumerWidget {
   const ListDetailScreen({super.key, required this.listId});
@@ -218,6 +221,17 @@ class _ItemTile extends ConsumerWidget {
       child: CheckboxListTile(
         value: item.isChecked,
         controlAffinity: ListTileControlAffinity.leading,
+        secondary: InkWell(
+          onTap: () => showProductSheet(context, entry.product),
+          borderRadius: BorderRadius.circular(20),
+          child: entry.product.photoPath != null &&
+                  File(entry.product.photoPath!).existsSync()
+              ? CircleAvatar(
+                  backgroundImage:
+                      FileImage(File(entry.product.photoPath!)),
+                )
+              : const CircleAvatar(child: Icon(Icons.edit_outlined, size: 18)),
+        ),
         title: Text(
           entry.product.name,
           style: item.isChecked

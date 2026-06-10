@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/models.dart';
 import '../domain/budget_repository.dart';
 
 const _uuid = Uuid();
@@ -18,6 +19,10 @@ class DriftBudgetRepository implements BudgetRepository {
   @override
   Stream<double> watchMonthlySpend(int year, int month) =>
       _db.budgetDao.watchMonthlySpend(year, month);
+
+  @override
+  Stream<List<CategorySpend>> watchSpendByCategory(int year, int month) =>
+      _db.budgetDao.watchSpendByCategory(year, month);
 
   @override
   Future<void> setLimit(int year, int month, double limit) async {

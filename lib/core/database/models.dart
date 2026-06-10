@@ -30,3 +30,16 @@ class InventoryWithProduct {
   /// Estoque baixo: atingiu o mínimo configurado.
   bool get isLow => item.quantity <= item.minQuantity;
 }
+
+/// Gasto agregado por categoria (relatórios).
+class CategorySpend {
+  const CategorySpend({
+    required this.name,
+    required this.icon,
+    required this.total,
+  });
+
+  final String name;
+  final String icon;
+  final double total;
+}

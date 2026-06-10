@@ -245,4 +245,23 @@ class DriftProductRepository implements ProductRepository {
   @override
   Future<double?> lastPrice(String productId) =>
       _db.productDao.lastPrice(productId);
+
+  @override
+  Future<void> updateProduct(
+    String id, {
+    String? brand,
+    String? notes,
+    String? photoPath,
+  }) =>
+      _db.productDao.updateProduct(
+        id,
+        ProductsCompanion(
+          brand: Value(brand),
+          notes: Value(notes),
+          photoPath:
+              photoPath != null ? Value(photoPath) : const Value.absent(),
+          updatedAt: Value(DateTime.now()),
+          isDirty: const Value(true),
+        ),
+      );
 }

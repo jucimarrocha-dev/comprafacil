@@ -69,6 +69,9 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
     return product;
   }
 
+  Future<void> updateProduct(String id, ProductsCompanion changes) =>
+      (update(products)..where((t) => t.id.equals(id))).write(changes);
+
   /// Último preço pago — usado para pré-preencher e estimar totais.
   Future<double?> lastPrice(String productId) async {
     final record = await (select(priceRecords)
