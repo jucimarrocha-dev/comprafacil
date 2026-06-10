@@ -49,7 +49,13 @@ lib/
 
 Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/data/presentation.
 
-## Estado atual (Sprint 1)
+## Estado atual (Sprint 2 em andamento)
+
+- [x] Estoque doméstico (`/inventory`): entrada automática ao concluir compra, +/- manual, mínimo configurável, "acabando" → adicionar à próxima lista
+- [x] Orçamento mensal (`/budget`): limite por mês, gasto real (compras concluídas), alertas in-app 80/90/100%
+- [ ] Fotos de produto, relatório por categoria, export JSON
+
+### Sprint 1 (concluído)
 
 - [x] Estrutura, tema claro/escuro, rotas
 - [x] Banco Drift completo (schema v1 com todas as tabelas, inclusive Sprint 2)

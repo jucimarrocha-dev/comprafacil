@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import 'daos/budget_dao.dart';
+import 'daos/inventory_dao.dart';
 import 'daos/product_dao.dart';
 import 'daos/shopping_list_dao.dart';
 import 'tables.dart';
@@ -20,7 +22,7 @@ part 'app_database.g.dart';
     PriceRecords,
     MonthlyBudgets,
   ],
-  daos: [ShoppingListDao, ProductDao],
+  daos: [ShoppingListDao, ProductDao, InventoryDao, BudgetDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'comprafacil'));

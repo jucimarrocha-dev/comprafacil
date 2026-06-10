@@ -81,7 +81,9 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     final now = DateTime.now();
     await _db.transaction(() async {
       for (final item in items) {
-        if (item.isChecked && item.unitPrice != null && item.unitPrice! > 0) {
+        if (!item.isChecked) continue;
+        // Histórico de preços (comparador/relatórios/sugestões).
+        if (item.unitPrice != null && item.unitPrice! > 0) {
           await _db.shoppingListDao.insertPriceRecord(
             PriceRecordsCompanion.insert(
               id: _uuid.v4(),
@@ -91,9 +93,38 @@ class DriftShoppingListRepository implements ShoppingListRepository {
             ),
           );
         }
+        // Entrada no estoque doméstico.
+        await _addStock(item.productId, item.quantity, now);
       }
       await setStatus(id, ListStatus.done);
     });
+  }
+
+  Future<void> _addStock(
+    String productId,
+    double quantity,
+    DateTime now,
+  ) async {
+    final existing = await _db.inventoryDao.byProduct(productId);
+    if (existing != null) {
+      await _db.inventoryDao.updateItem(
+        existing.id,
+        InventoryItemsCompanion(
+          quantity: Value(existing.quantity + quantity),
+          updatedAt: Value(now),
+          isDirty: const Value(true),
+        ),
+      );
+    } else {
+      await _db.inventoryDao.insertItem(
+        InventoryItemsCompanion.insert(
+          id: _uuid.v4(),
+          productId: productId,
+          quantity: Value(quantity),
+          updatedAt: now,
+        ),
+      );
+    }
   }
 
   @override

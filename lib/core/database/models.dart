@@ -14,3 +14,19 @@ class ItemWithProduct {
 
   double get lineTotal => item.quantity * (item.unitPrice ?? 0);
 }
+
+/// Item de estoque com o produto e a categoria resolvidos (join).
+class InventoryWithProduct {
+  const InventoryWithProduct({
+    required this.item,
+    required this.product,
+    this.category,
+  });
+
+  final InventoryItem item;
+  final Product product;
+  final Category? category;
+
+  /// Estoque baixo: atingiu o mínimo configurado.
+  bool get isLow => item.quantity <= item.minQuantity;
+}

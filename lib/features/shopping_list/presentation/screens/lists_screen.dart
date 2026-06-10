@@ -21,6 +21,16 @@ class ListsScreen extends ConsumerWidget {
         title: const Text('CompraFacil'),
         actions: [
           IconButton(
+            tooltip: 'Estoque doméstico',
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => context.push('/inventory'),
+          ),
+          IconButton(
+            tooltip: 'Orçamento mensal',
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            onPressed: () => context.push('/budget'),
+          ),
+          IconButton(
             tooltip: 'Alternar tema',
             icon: const Icon(Icons.brightness_6_outlined),
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),

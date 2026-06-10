@@ -17,11 +17,11 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Concluir compra → grava PriceRecord (antecipado do Sprint 2)
 - [ ] Testes de unidade dos repositórios
 
-## Sprint 2 — Orçamento, Estoque e Fotos
+## Sprint 2 — Orçamento, Estoque e Fotos ◐ em andamento
 
-- [ ] Orçamento mensal + alertas 80/90/100% (notificação local)
-- [ ] Concluir compra → gravar PriceRecord + atualizar estoque
-- [ ] Estoque com mínimo → "acabando" → adicionar à próxima lista
+- [x] Orçamento mensal + alertas 80/90/100% (in-app; notificação local quando formos ao Android)
+- [x] Concluir compra → gravar PriceRecord + atualizar estoque
+- [x] Estoque com mínimo → "acabando" → adicionar à próxima lista
 - [ ] Fotos de produto (image_picker + compressão)
 - [ ] Gasto por categoria no mês (fl_chart)
 - [ ] Export/backup JSON
