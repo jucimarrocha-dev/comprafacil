@@ -33,7 +33,7 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Família com código de convite (criar/entrar, tela `/family`)
 - [x] Sync engine: push isDirty / pull updatedAt (LWW) / realtime / a cada 30s
 - [x] Migração v2: ids canônicos de categorias + isDirty em price_records e monthly_budgets
-- [ ] Upload de fotos para o Storage (Fase E)
+- [x] Fotos: upload no push + download no pull (bucket `product-photos`)
 - [ ] **Fase final (celular)**: login Google + notificações locais + teste em 2 aparelhos
 
 ## Sprint 4 — Inteligência

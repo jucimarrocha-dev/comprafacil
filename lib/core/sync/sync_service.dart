@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/painting.dart' show FileImage;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,8 +16,8 @@ import '../database/app_database.dart';
 ///   conflitos resolvidos por last-write-wins (updatedAt mais recente vence).
 /// - REALTIME: mudanças da família chegam por subscription e aplicam
 ///   o mesmo upsert local do pull.
-///
-/// Fotos NÃO sincronizam ainda (Fase E do Sprint 3).
+/// - FOTOS: sobem para o bucket `product-photos/<family_id>/<product_id>.jpg`
+///   no push e são baixadas no pull quando o produto remoto é mais novo.
 class SyncService {
   SyncService({
     required this.db,
@@ -65,6 +68,26 @@ class SyncService {
       await client
           .from('products')
           .upsert([for (final p in dirtyProducts) _productOut(p)]);
+      // Fotos: upload + grava o path no photo_url remoto (update separado
+      // para nunca apagar a foto remota de quem não tem foto local).
+      for (final p in dirtyProducts) {
+        final path = p.photoPath;
+        if (path == null || !File(path).existsSync()) continue;
+        final storagePath = '$familyId/${p.id}.jpg';
+        try {
+          await client.storage.from('product-photos').uploadBinary(
+                storagePath,
+                await File(path).readAsBytes(),
+                fileOptions:
+                    const FileOptions(upsert: true, contentType: 'image/jpeg'),
+              );
+          await client
+              .from('products')
+              .update({'photo_url': storagePath}).eq('id', p.id);
+        } catch (_) {
+          // Foto fica para o próximo sync; dados já subiram.
+        }
+      }
       await (db.update(db.products)
             ..where((t) => t.id.isIn([for (final p in dirtyProducts) p.id])))
           .write(const ProductsCompanion(isDirty: Value(false)));
@@ -292,6 +315,11 @@ class SyncService {
         .getSingleOrNull();
     if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
 
+    final localPhotoPath = await _downloadPhoto(
+      r['photo_url'] as String?,
+      r['id'] as String,
+    );
+
     await db.into(db.products).insertOnConflictUpdate(
           ProductsCompanion(
             id: Value(r['id'] as String),
@@ -299,7 +327,9 @@ class SyncService {
             brand: Value(r['brand'] as String?),
             categoryId:
                 Value((r['category_id'] as String?) ?? kOtherCategoryId),
-            // photoPath NÃO é tocado (fotos sincronizam na Fase E).
+            photoPath: localPhotoPath != null
+                ? Value(localPhotoPath)
+                : const Value.absent(), // preserva foto local se houver
             barcode: Value(r['barcode'] as String?),
             notes: Value(r['notes'] as String?),
             defaultUnit: Value(r['default_unit'] as String? ?? 'un'),
@@ -309,6 +339,26 @@ class SyncService {
             isDirty: const Value(false),
           ),
         );
+  }
+
+  /// Baixa a foto do Storage para o diretório local do app.
+  /// Retorna o path local ou null (sem foto / falha — tenta no próximo sync).
+  Future<String?> _downloadPhoto(String? storagePath, String productId) async {
+    if (storagePath == null) return null;
+    try {
+      final bytes =
+          await client.storage.from('product-photos').download(storagePath);
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/product_photos');
+      if (!dir.existsSync()) dir.createSync(recursive: true);
+      final file = File('${dir.path}/$productId.jpg');
+      await file.writeAsBytes(bytes);
+      // Atualiza o cache de imagens da UI (o arquivo pode ter sido trocado).
+      await FileImage(file).evict();
+      return file.path;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _applyList(Map<String, dynamic> r) async {

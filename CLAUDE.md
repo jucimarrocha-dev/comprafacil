@@ -55,7 +55,8 @@ Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/d
 - [x] SyncService (`core/sync/`): push isDirty → pull updatedAt (last-write-wins) → realtime; timer 30s; ícone de nuvem na home
 - [x] Schema local v2: categorias com ids canônicos (`kSeedCategories`), isDirty em todas as tabelas sincronizáveis
 - [x] `env.dart` (gitignored) tem as chaves; schema remoto em `supabase/schema.sql`
-- [ ] Fotos no Storage (Fase E); login Google + notificações na fase Android
+- [x] Fotos sincronizam via Storage (upload no push, download no pull)
+- [ ] Fase Android (final): login Google + notificações + teste 2 aparelhos
 
 ### Sprint 2 (concluído)
 
