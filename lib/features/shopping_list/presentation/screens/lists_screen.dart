@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../app.dart';
+import '../../../../core/database/app_database.dart';
+import '../../../../core/utils/currency.dart';
+import '../providers.dart';
+import '../widgets/list_form_dialog.dart';
+
+class ListsScreen extends ConsumerWidget {
+  const ListsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lists = ref.watch(listsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('CompraFacil'),
+        actions: [
+          IconButton(
+            tooltip: 'Alternar tema',
+            icon: const Icon(Icons.brightness_6_outlined),
+            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          ),
+        ],
+      ),
+      body: lists.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Erro: $e')),
+        data: (data) => data.isEmpty
+            ? const _EmptyState()
+            : ListView.builder(
+                itemCount: data.length,
+                itemBuilder: (context, i) => _ListTile(list: data[i]),
+              ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _createList(context, ref),
+        icon: const Icon(Icons.add),
+        label: const Text('Nova lista'),
+      ),
+    );
+  }
+
+  Future<void> _createList(BuildContext context, WidgetRef ref) async {
+    final result = await showListFormDialog(context);
+    if (result == null || !context.mounted) return;
+    final id = await ref
+        .read(shoppingListRepositoryProvider)
+        .createList(name: result.name, budget: result.budget);
+    if (context.mounted) context.go('/list/$id');
+  }
+}
+
+class _ListTile extends ConsumerWidget {
+  const _ListTile({required this.list});
+
+  final ShoppingList list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(shoppingListRepositoryProvider);
+    final isDone = list.status == ListStatus.done;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: ListTile(
+        leading: Icon(
+          isDone ? Icons.check_circle : Icons.shopping_cart_outlined,
+          color: isDone ? Colors.green : null,
+        ),
+        title: Text(list.name),
+        subtitle: Text(
+          [
+            DateFormat('dd/MM/yyyy').format(list.createdAt),
+            if (list.budget != null)
+              'Previsto: ${formatCurrency(list.budget!)}',
+          ].join(' • '),
+        ),
+        onTap: () => context.go('/list/${list.id}'),
+        trailing: PopupMenuButton<String>(
+          onSelected: (action) async {
+            switch (action) {
+              case 'duplicate':
+                final newId = await repo.duplicateList(list.id);
+                if (context.mounted) context.go('/list/$newId');
+              case 'delete':
+                await repo.deleteList(list.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Lista excluída')),
+                  );
+                }
+            }
+          },
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
+            PopupMenuItem(value: 'delete', child: Text('Excluir')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.shopping_basket_outlined, size: 72),
+          const SizedBox(height: 16),
+          Text(
+            'Nenhuma lista ainda.\nToque em "Nova lista" para começar.',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ],
+      ),
+    );
+  }
+}

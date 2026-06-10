@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../../../core/database/app_database.dart';
+import '../../../../core/database/models.dart';
+import '../../../../core/utils/currency.dart';
+import '../providers.dart';
+import '../widgets/add_item_sheet.dart';
+import '../widgets/budget_bar.dart';
+import '../widgets/list_form_dialog.dart';
+import '../widgets/price_dialog.dart';
+
+class ListDetailScreen extends ConsumerWidget {
+  const ListDetailScreen({super.key, required this.listId});
+
+  final String listId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(listProvider(listId)).value;
+    final itemsAsync = ref.watch(listItemsProvider(listId));
+    final items = itemsAsync.value ?? const <ItemWithProduct>[];
+
+    final spent = items
+        .where((e) => e.item.isChecked)
+        .fold<double>(0, (sum, e) => sum + e.lineTotal);
+    final allChecked = items.isNotEmpty && items.every((e) => e.item.isChecked);
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/'),
+        ),
+        title: Text(list?.name ?? ''),
+        actions: [
+          IconButton(
+            tooltip: 'Editar lista',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: list == null ? null : () => _editList(context, ref, list),
+          ),
+          IconButton(
+            tooltip: 'Compartilhar',
+            icon: const Icon(Icons.share_outlined),
+            onPressed:
+                list == null ? null : () => _share(list, items, spent),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          BudgetBar(spent: spent, budget: list?.budget),
+          if (allChecked && list?.status != ListStatus.done)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FilledButton.tonalIcon(
+                onPressed: () => ref
+                    .read(shoppingListRepositoryProvider)
+                    .setStatus(listId, ListStatus.done),
+                icon: const Icon(Icons.check),
+                label: const Text('Concluir compra'),
+              ),
+            ),
+          const Divider(height: 16),
+          Expanded(
+            child: items.isEmpty
+                ? const Center(child: Text('Lista vazia. Adicione itens!'))
+                : _GroupedItems(items: items, listId: listId),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => showAddItemSheet(context, listId),
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Future<void> _editList(
+    BuildContext context,
+    WidgetRef ref,
+    ShoppingList list,
+  ) async {
+    final result = await showListFormDialog(
+      context,
+      initialName: list.name,
+      initialBudget: list.budget,
+    );
+    if (result == null) return;
+    await ref.read(shoppingListRepositoryProvider).updateListInfo(
+          list.id,
+          name: result.name,
+          budget: result.budget,
+        );
+  }
+
+  void _share(ShoppingList list, List<ItemWithProduct> items, double spent) {
+    final buffer = StringBuffer('🛒 ${list.name}\n\n');
+    for (final e in items) {
+      final check = e.item.isChecked ? '✅' : '⬜';
+      final qty = e.item.quantity == 1
+          ? ''
+          : ' x${e.item.quantity.toStringAsFixed(e.item.quantity % 1 == 0 ? 0 : 2)}';
+      buffer.writeln('$check ${e.product.name}$qty');
+    }
+    if (list.budget != null) {
+      buffer.writeln('\nPrevisto: ${formatCurrency(list.budget!)}');
+    }
+    if (spent > 0) buffer.writeln('Já gasto: ${formatCurrency(spent)}');
+    SharePlus.instance.share(ShareParams(text: buffer.toString()));
+  }
+}
+
+/// Itens agrupados por categoria, na ordem do corredor (aisleOrder).
+class _GroupedItems extends ConsumerWidget {
+  const _GroupedItems({required this.items, required this.listId});
+
+  final List<ItemWithProduct> items;
+  final String listId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final widgets = <Widget>[];
+    String? lastCategoryId;
+
+    for (final e in items) {
+      if (e.category?.id != lastCategoryId) {
+        lastCategoryId = e.category?.id;
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              '${e.category?.icon ?? '🛒'} ${e.category?.name ?? 'Outros'}',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+            ),
+          ),
+        );
+      }
+      widgets.add(_ItemTile(entry: e));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 88),
+      children: widgets,
+    );
+  }
+}
+
+class _ItemTile extends ConsumerWidget {
+  const _ItemTile({required this.entry});
+
+  final ItemWithProduct entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(shoppingListRepositoryProvider);
+    final item = entry.item;
+
+    final subtitleParts = <String>[
+      if (item.quantity != 1) 'Qtd: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)}',
+      if (item.unitPrice != null && item.unitPrice! > 0)
+        formatCurrency(item.unitPrice!) +
+            (item.quantity != 1 ? ' • ${formatCurrency(entry.lineTotal)}' : ''),
+      if (item.note != null && item.note!.isNotEmpty) item.note!,
+    ];
+
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: Theme.of(context).colorScheme.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      onDismissed: (_) {
+        repo.removeItem(item.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${entry.product.name} removido')),
+        );
+      },
+      child: CheckboxListTile(
+        value: item.isChecked,
+        controlAffinity: ListTileControlAffinity.leading,
+        title: Text(
+          entry.product.name,
+          style: item.isChecked
+              ? const TextStyle(decoration: TextDecoration.lineThrough)
+              : null,
+        ),
+        subtitle:
+            subtitleParts.isEmpty ? null : Text(subtitleParts.join(' • ')),
+        onChanged: (checked) async {
+          if (checked == null) return;
+          if (!checked) {
+            await repo.toggleItem(item.id, checked: false);
+            return;
+          }
+          if (!context.mounted) return;
+          final price = await showPriceDialog(
+            context,
+            productName: entry.product.name,
+            initialPrice: item.unitPrice,
+          );
+          if (price == null) return; // cancelou — não marca
+          await repo.toggleItem(
+            item.id,
+            checked: true,
+            unitPrice: price > 0 ? price : null,
+          );
+        },
+      ),
+    );
+  }
+}

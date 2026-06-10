@@ -1,0 +1,34 @@
+import '../../../core/database/app_database.dart';
+import '../../../core/database/models.dart';
+
+/// Fronteira entre UI e persistência.
+/// No Sprint 3, uma implementação sincronizada (Supabase/Firebase + login
+/// Google) substituirá a local sem nenhuma mudança nas telas.
+abstract interface class ShoppingListRepository {
+  Stream<List<ShoppingList>> watchLists();
+  Stream<ShoppingList?> watchList(String id);
+  Stream<List<ItemWithProduct>> watchItems(String listId);
+
+  Future<String> createList({required String name, double? budget});
+  Future<void> updateListInfo(String id, {String? name, double? budget});
+  Future<void> setStatus(String id, ListStatus status);
+  Future<void> deleteList(String id);
+  Future<String> duplicateList(String id);
+
+  Future<void> addItem({
+    required String listId,
+    required String productName,
+    String? productId,
+    String? categoryId,
+    double quantity,
+    String? note,
+  });
+  Future<void> toggleItem(String itemId, {required bool checked, double? unitPrice});
+  Future<void> removeItem(String itemId);
+}
+
+abstract interface class ProductRepository {
+  Stream<List<Category>> watchCategories();
+  Future<List<Product>> search(String query);
+  Future<double?> lastPrice(String productId);
+}

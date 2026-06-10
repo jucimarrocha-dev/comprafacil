@@ -1,0 +1,68 @@
+# CLAUDE.md — Guia do projeto CompraFacil
+
+App Flutter de lista de compras com controle de gastos, estoque doméstico e (futuro) sincronização familiar. MVP: Android, 100% offline/local. Plano completo em `../PLANO_COMPRAFACIL.md`.
+
+## Comandos
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # gera código do Drift (*.g.dart)
+flutter run                                                # rodar no device/emulador
+flutter test
+flutter analyze
+```
+
+Após editar qualquer arquivo em `lib/core/database/`, rode o build_runner novamente.
+
+## Stack
+
+- Flutter stable + Material 3 | UI em pt-BR, código em inglês
+- **Riverpod 3** — providers manuais (sem codegen por enquanto); NÃO usar StateProvider/StateNotifier (legacy)
+- **Drift** (SQLite) — banco local reativo; DAOs com `watch()` retornam Streams
+- **GoRouter** — rotas em `lib/core/router/app_router.dart`
+- intl (R$/datas), uuid, share_plus, shared_preferences
+
+## Regras de arquitetura (NÃO violar)
+
+1. **IDs sempre UUID v4 (String)** — nunca autoincremento. Preparação para sync multi-dispositivo.
+2. **Toda escrita atualiza `updatedAt` e seta `isDirty = true`** — base do sync futuro (last-write-wins).
+3. **Deleção é sempre soft delete** (`deletedAt`) — nunca DELETE físico em entidades sincronizáveis.
+4. **UI nunca acessa DAO/banco diretamente** — sempre via interface de repositório (`features/*/domain/`). Quando o backend chegar (Sprint 3, Supabase ou Firebase + login Google), trocamos só a implementação em `data/`.
+5. **`Product` (catálogo) ≠ `ListItem` (item numa lista)** — não misturar. Histórico de preços vai em `PriceRecord`.
+
+## Estrutura
+
+```text
+lib/
+├── core/
+│   ├── database/      # tables.dart, app_database.dart, daos/, models.dart
+│   ├── router/
+│   ├── theme/
+│   └── utils/         # formatCurrency etc.
+├── features/
+│   └── shopping_list/
+│       ├── domain/    # interfaces de repositório + tipos compostos
+│       ├── data/      # implementações Drift
+│       └── presentation/  # screens/, widgets/, providers.dart
+└── main.dart
+```
+
+Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/data/presentation.
+
+## Estado atual (Sprint 1)
+
+- [x] Estrutura, tema claro/escuro, rotas
+- [x] Banco Drift completo (schema v1 com todas as tabelas, inclusive Sprint 2)
+- [x] CRUD de listas, itens, marcar comprado com preço
+- [x] Totalizador previsto vs. gasto + barra de progresso
+- [x] Autocomplete de produtos por histórico
+- [x] Compartilhar lista como texto, duplicar lista
+- [ ] Modo Mercado (tela dedicada simplificada)
+- [ ] Notificações, orçamento mensal, estoque, fotos → ver `docs/ROADMAP.md`
+
+## Convenções
+
+- Commits: conventional commits (`feat:`, `fix:`, `refactor:`...)
+- Telas: `*_screen.dart`; widgets reutilizáveis em `widgets/`
+- Dinheiro: `double` por enquanto (migrar p/ centavos int se precisar de precisão)
+- Categorias semeadas no `onCreate` do banco com `aisleOrder` (ordem de corredor p/ Modo Mercado)
