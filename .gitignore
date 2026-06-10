@@ -12,6 +12,9 @@ build/
 # mantemos versionado para facilitar; descomente para ignorar
 # *.g.dart
 
+# Segredos (Supabase)
+lib/core/config/env.dart
+
 # Android
 android/.gradle/
 android/local.properties

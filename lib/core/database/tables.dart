@@ -2,6 +2,25 @@ import 'package:drift/drift.dart';
 
 enum ListStatus { planning, shopping, done, archived }
 
+/// Categorias com IDs CANÔNICOS (fixos): todos os dispositivos da família
+/// compartilham os mesmos ids — essencial para a sincronização.
+/// (id, nome, ícone, ordem do corredor)
+const kSeedCategories = <(String, String, String, int)>[
+  ('c1000000-0000-4000-8000-000000000001', 'Hortifruti', '🥬', 1),
+  ('c1000000-0000-4000-8000-000000000002', 'Padaria', '🥖', 2),
+  ('c1000000-0000-4000-8000-000000000003', 'Açougue', '🥩', 3),
+  ('c1000000-0000-4000-8000-000000000004', 'Laticínios', '🥛', 4),
+  ('c1000000-0000-4000-8000-000000000005', 'Mercearia', '🌾', 5),
+  ('c1000000-0000-4000-8000-000000000006', 'Congelados', '🧊', 6),
+  ('c1000000-0000-4000-8000-000000000007', 'Bebidas', '🥤', 7),
+  ('c1000000-0000-4000-8000-000000000008', 'Limpeza', '🧴', 8),
+  ('c1000000-0000-4000-8000-000000000009', 'Higiene', '🧼', 9),
+  ('c1000000-0000-4000-8000-000000000099', 'Outros', '🛒', 99),
+];
+
+/// Id canônico da categoria fallback ('Outros').
+const kOtherCategoryId = 'c1000000-0000-4000-8000-000000000099';
+
 /// Regras sync-ready (ver CLAUDE.md):
 /// - id = UUID v4 (String)
 /// - toda escrita atualiza updatedAt e seta isDirty
@@ -101,6 +120,7 @@ class PriceRecords extends Table {
   RealColumn get price => real()();
   TextColumn get storeName => text().nullable()();
   DateTimeColumn get date => dateTime()();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -113,6 +133,7 @@ class MonthlyBudgets extends Table {
   IntColumn get year => integer()();
   IntColumn get month => integer()();
   RealColumn get limitValue => real()();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};

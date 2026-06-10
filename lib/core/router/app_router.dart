@@ -1,38 +1,64 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/presentation/providers.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/budget/presentation/screens/budget_screen.dart';
-import '../../features/reports/presentation/screens/report_screen.dart';
+import '../../features/family/presentation/screens/family_screen.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
+import '../../features/reports/presentation/screens/report_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/lists_screen.dart';
 import '../../features/shopping_list/presentation/screens/shopping_mode_screen.dart';
 
-final appRouter = GoRouter(
-  routes: [
-    GoRoute(path: '/', builder: (context, state) => const ListsScreen()),
-    GoRoute(
-      path: '/inventory',
-      builder: (context, state) => const InventoryScreen(),
-    ),
-    GoRoute(
-      path: '/budget',
-      builder: (context, state) => const BudgetScreen(),
-    ),
-    GoRoute(
-      path: '/reports',
-      builder: (context, state) => const ReportScreen(),
-    ),
-    GoRoute(
-      path: '/list/:id',
-      builder: (context, state) =>
-          ListDetailScreen(listId: state.pathParameters['id']!),
-      routes: [
-        GoRoute(
-          path: 'shopping',
-          builder: (context, state) =>
-              ShoppingModeScreen(listId: state.pathParameters['id']!),
-        ),
-      ],
-    ),
-  ],
-);
+/// Router recriado quando login/offline mudam (perda de pilha aceitável
+/// nesses eventos raros).
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final session = ref.watch(sessionProvider);
+  final offline = ref.watch(offlineModeProvider);
+
+  return GoRouter(
+    redirect: (context, state) {
+      final loggedIn = session != null;
+      final atLogin = state.matchedLocation == '/login';
+      if (!loggedIn && !offline) return atLogin ? null : '/login';
+      if (atLogin && (loggedIn || offline)) return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => const ListsScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/family',
+        builder: (context, state) => const FamilyScreen(),
+      ),
+      GoRoute(
+        path: '/inventory',
+        builder: (context, state) => const InventoryScreen(),
+      ),
+      GoRoute(
+        path: '/budget',
+        builder: (context, state) => const BudgetScreen(),
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (context, state) => const ReportScreen(),
+      ),
+      GoRoute(
+        path: '/list/:id',
+        builder: (context, state) =>
+            ListDetailScreen(listId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'shopping',
+            builder: (context, state) =>
+                ShoppingModeScreen(listId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+    ],
+  );
+});

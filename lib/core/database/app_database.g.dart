@@ -2314,8 +2314,19 @@ class $PriceRecordsTable extends PriceRecords
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
       'date', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _isDirtyMeta =
+      const VerificationMeta('isDirty');
   @override
-  List<GeneratedColumn> get $columns => [id, productId, price, storeName, date];
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+      'is_dirty', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_dirty" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, productId, price, storeName, date, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2353,6 +2364,10 @@ class $PriceRecordsTable extends PriceRecords
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
+    if (data.containsKey('is_dirty')) {
+      context.handle(_isDirtyMeta,
+          isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
+    }
     return context;
   }
 
@@ -2372,6 +2387,8 @@ class $PriceRecordsTable extends PriceRecords
           .read(DriftSqlType.string, data['${effectivePrefix}store_name']),
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
+      isDirty: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
     );
   }
 
@@ -2387,12 +2404,14 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
   final double price;
   final String? storeName;
   final DateTime date;
+  final bool isDirty;
   const PriceRecord(
       {required this.id,
       required this.productId,
       required this.price,
       this.storeName,
-      required this.date});
+      required this.date,
+      required this.isDirty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2403,6 +2422,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       map['store_name'] = Variable<String>(storeName);
     }
     map['date'] = Variable<DateTime>(date);
+    map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
 
@@ -2415,6 +2435,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           ? const Value.absent()
           : Value(storeName),
       date: Value(date),
+      isDirty: Value(isDirty),
     );
   }
 
@@ -2427,6 +2448,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       price: serializer.fromJson<double>(json['price']),
       storeName: serializer.fromJson<String?>(json['storeName']),
       date: serializer.fromJson<DateTime>(json['date']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
   @override
@@ -2438,6 +2460,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       'price': serializer.toJson<double>(price),
       'storeName': serializer.toJson<String?>(storeName),
       'date': serializer.toJson<DateTime>(date),
+      'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
 
@@ -2446,13 +2469,15 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           String? productId,
           double? price,
           Value<String?> storeName = const Value.absent(),
-          DateTime? date}) =>
+          DateTime? date,
+          bool? isDirty}) =>
       PriceRecord(
         id: id ?? this.id,
         productId: productId ?? this.productId,
         price: price ?? this.price,
         storeName: storeName.present ? storeName.value : this.storeName,
         date: date ?? this.date,
+        isDirty: isDirty ?? this.isDirty,
       );
   PriceRecord copyWithCompanion(PriceRecordsCompanion data) {
     return PriceRecord(
@@ -2461,6 +2486,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       price: data.price.present ? data.price.value : this.price,
       storeName: data.storeName.present ? data.storeName.value : this.storeName,
       date: data.date.present ? data.date.value : this.date,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
 
@@ -2471,13 +2497,15 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           ..write('productId: $productId, ')
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
-          ..write('date: $date')
+          ..write('date: $date, ')
+          ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, productId, price, storeName, date);
+  int get hashCode =>
+      Object.hash(id, productId, price, storeName, date, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2486,7 +2514,8 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           other.productId == this.productId &&
           other.price == this.price &&
           other.storeName == this.storeName &&
-          other.date == this.date);
+          other.date == this.date &&
+          other.isDirty == this.isDirty);
 }
 
 class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
@@ -2495,6 +2524,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
   final Value<double> price;
   final Value<String?> storeName;
   final Value<DateTime> date;
+  final Value<bool> isDirty;
   final Value<int> rowid;
   const PriceRecordsCompanion({
     this.id = const Value.absent(),
@@ -2502,6 +2532,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     this.price = const Value.absent(),
     this.storeName = const Value.absent(),
     this.date = const Value.absent(),
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PriceRecordsCompanion.insert({
@@ -2510,6 +2541,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     required double price,
     this.storeName = const Value.absent(),
     required DateTime date,
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         productId = Value(productId),
@@ -2521,6 +2553,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     Expression<double>? price,
     Expression<String>? storeName,
     Expression<DateTime>? date,
+    Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2529,6 +2562,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       if (price != null) 'price': price,
       if (storeName != null) 'store_name': storeName,
       if (date != null) 'date': date,
+      if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2539,6 +2573,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       Value<double>? price,
       Value<String?>? storeName,
       Value<DateTime>? date,
+      Value<bool>? isDirty,
       Value<int>? rowid}) {
     return PriceRecordsCompanion(
       id: id ?? this.id,
@@ -2546,6 +2581,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       price: price ?? this.price,
       storeName: storeName ?? this.storeName,
       date: date ?? this.date,
+      isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2568,6 +2604,9 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
     }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2582,6 +2621,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
           ..write('date: $date, ')
+          ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2615,8 +2655,18 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
   late final GeneratedColumn<double> limitValue = GeneratedColumn<double>(
       'limit_value', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _isDirtyMeta =
+      const VerificationMeta('isDirty');
   @override
-  List<GeneratedColumn> get $columns => [id, year, month, limitValue];
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+      'is_dirty', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_dirty" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [id, year, month, limitValue, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2652,6 +2702,10 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
     } else if (isInserting) {
       context.missing(_limitValueMeta);
     }
+    if (data.containsKey('is_dirty')) {
+      context.handle(_isDirtyMeta,
+          isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
+    }
     return context;
   }
 
@@ -2669,6 +2723,8 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
           .read(DriftSqlType.int, data['${effectivePrefix}month'])!,
       limitValue: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}limit_value'])!,
+      isDirty: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
     );
   }
 
@@ -2683,11 +2739,13 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
   final int year;
   final int month;
   final double limitValue;
+  final bool isDirty;
   const MonthlyBudget(
       {required this.id,
       required this.year,
       required this.month,
-      required this.limitValue});
+      required this.limitValue,
+      required this.isDirty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2695,6 +2753,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
     map['year'] = Variable<int>(year);
     map['month'] = Variable<int>(month);
     map['limit_value'] = Variable<double>(limitValue);
+    map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
 
@@ -2704,6 +2763,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       year: Value(year),
       month: Value(month),
       limitValue: Value(limitValue),
+      isDirty: Value(isDirty),
     );
   }
 
@@ -2715,6 +2775,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       year: serializer.fromJson<int>(json['year']),
       month: serializer.fromJson<int>(json['month']),
       limitValue: serializer.fromJson<double>(json['limitValue']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
   @override
@@ -2725,16 +2786,22 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       'year': serializer.toJson<int>(year),
       'month': serializer.toJson<int>(month),
       'limitValue': serializer.toJson<double>(limitValue),
+      'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
 
   MonthlyBudget copyWith(
-          {String? id, int? year, int? month, double? limitValue}) =>
+          {String? id,
+          int? year,
+          int? month,
+          double? limitValue,
+          bool? isDirty}) =>
       MonthlyBudget(
         id: id ?? this.id,
         year: year ?? this.year,
         month: month ?? this.month,
         limitValue: limitValue ?? this.limitValue,
+        isDirty: isDirty ?? this.isDirty,
       );
   MonthlyBudget copyWithCompanion(MonthlyBudgetsCompanion data) {
     return MonthlyBudget(
@@ -2743,6 +2810,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       month: data.month.present ? data.month.value : this.month,
       limitValue:
           data.limitValue.present ? data.limitValue.value : this.limitValue,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
 
@@ -2752,13 +2820,14 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
           ..write('id: $id, ')
           ..write('year: $year, ')
           ..write('month: $month, ')
-          ..write('limitValue: $limitValue')
+          ..write('limitValue: $limitValue, ')
+          ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, year, month, limitValue);
+  int get hashCode => Object.hash(id, year, month, limitValue, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2766,7 +2835,8 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
           other.id == this.id &&
           other.year == this.year &&
           other.month == this.month &&
-          other.limitValue == this.limitValue);
+          other.limitValue == this.limitValue &&
+          other.isDirty == this.isDirty);
 }
 
 class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
@@ -2774,12 +2844,14 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
   final Value<int> year;
   final Value<int> month;
   final Value<double> limitValue;
+  final Value<bool> isDirty;
   final Value<int> rowid;
   const MonthlyBudgetsCompanion({
     this.id = const Value.absent(),
     this.year = const Value.absent(),
     this.month = const Value.absent(),
     this.limitValue = const Value.absent(),
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MonthlyBudgetsCompanion.insert({
@@ -2787,6 +2859,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     required int year,
     required int month,
     required double limitValue,
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         year = Value(year),
@@ -2797,6 +2870,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     Expression<int>? year,
     Expression<int>? month,
     Expression<double>? limitValue,
+    Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2804,6 +2878,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
       if (year != null) 'year': year,
       if (month != null) 'month': month,
       if (limitValue != null) 'limit_value': limitValue,
+      if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2813,12 +2888,14 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
       Value<int>? year,
       Value<int>? month,
       Value<double>? limitValue,
+      Value<bool>? isDirty,
       Value<int>? rowid}) {
     return MonthlyBudgetsCompanion(
       id: id ?? this.id,
       year: year ?? this.year,
       month: month ?? this.month,
       limitValue: limitValue ?? this.limitValue,
+      isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2838,6 +2915,9 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     if (limitValue.present) {
       map['limit_value'] = Variable<double>(limitValue.value);
     }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2851,6 +2931,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
           ..write('year: $year, ')
           ..write('month: $month, ')
           ..write('limitValue: $limitValue, ')
+          ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4799,6 +4880,7 @@ typedef $$PriceRecordsTableCreateCompanionBuilder = PriceRecordsCompanion
   required double price,
   Value<String?> storeName,
   required DateTime date,
+  Value<bool> isDirty,
   Value<int> rowid,
 });
 typedef $$PriceRecordsTableUpdateCompanionBuilder = PriceRecordsCompanion
@@ -4808,6 +4890,7 @@ typedef $$PriceRecordsTableUpdateCompanionBuilder = PriceRecordsCompanion
   Value<double> price,
   Value<String?> storeName,
   Value<DateTime> date,
+  Value<bool> isDirty,
   Value<int> rowid,
 });
 
@@ -4852,6 +4935,9 @@ class $$PriceRecordsTableFilterComposer
   ColumnFilters<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnFilters(column));
+
   $$ProductsTableFilterComposer get productId {
     final $$ProductsTableFilterComposer composer = $composerBuilder(
         composer: this,
@@ -4894,6 +4980,9 @@ class $$PriceRecordsTableOrderingComposer
   ColumnOrderings<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnOrderings(column));
+
   $$ProductsTableOrderingComposer get productId {
     final $$ProductsTableOrderingComposer composer = $composerBuilder(
         composer: this,
@@ -4935,6 +5024,9 @@ class $$PriceRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
 
   $$ProductsTableAnnotationComposer get productId {
     final $$ProductsTableAnnotationComposer composer = $composerBuilder(
@@ -4985,6 +5077,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             Value<double> price = const Value.absent(),
             Value<String?> storeName = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
+            Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PriceRecordsCompanion(
@@ -4993,6 +5086,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             price: price,
             storeName: storeName,
             date: date,
+            isDirty: isDirty,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -5001,6 +5095,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             required double price,
             Value<String?> storeName = const Value.absent(),
             required DateTime date,
+            Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               PriceRecordsCompanion.insert(
@@ -5009,6 +5104,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             price: price,
             storeName: storeName,
             date: date,
+            isDirty: isDirty,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0
@@ -5073,6 +5169,7 @@ typedef $$MonthlyBudgetsTableCreateCompanionBuilder = MonthlyBudgetsCompanion
   required int year,
   required int month,
   required double limitValue,
+  Value<bool> isDirty,
   Value<int> rowid,
 });
 typedef $$MonthlyBudgetsTableUpdateCompanionBuilder = MonthlyBudgetsCompanion
@@ -5081,6 +5178,7 @@ typedef $$MonthlyBudgetsTableUpdateCompanionBuilder = MonthlyBudgetsCompanion
   Value<int> year,
   Value<int> month,
   Value<double> limitValue,
+  Value<bool> isDirty,
   Value<int> rowid,
 });
 
@@ -5104,6 +5202,9 @@ class $$MonthlyBudgetsTableFilterComposer
 
   ColumnFilters<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnFilters(column));
 }
 
 class $$MonthlyBudgetsTableOrderingComposer
@@ -5126,6 +5227,9 @@ class $$MonthlyBudgetsTableOrderingComposer
 
   ColumnOrderings<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnOrderings(column));
 }
 
 class $$MonthlyBudgetsTableAnnotationComposer
@@ -5148,6 +5252,9 @@ class $$MonthlyBudgetsTableAnnotationComposer
 
   GeneratedColumn<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
 }
 
 class $$MonthlyBudgetsTableTableManager extends RootTableManager<
@@ -5181,6 +5288,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             Value<int> year = const Value.absent(),
             Value<int> month = const Value.absent(),
             Value<double> limitValue = const Value.absent(),
+            Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               MonthlyBudgetsCompanion(
@@ -5188,6 +5296,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             year: year,
             month: month,
             limitValue: limitValue,
+            isDirty: isDirty,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -5195,6 +5304,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             required int year,
             required int month,
             required double limitValue,
+            Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               MonthlyBudgetsCompanion.insert(
@@ -5202,6 +5312,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             year: year,
             month: month,
             limitValue: limitValue,
+            isDirty: isDirty,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

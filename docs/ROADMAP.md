@@ -26,12 +26,15 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Gasto por categoria no mês (barras nativas em `/reports`; fl_chart adiado p/ Sprint 5)
 - [x] Export/backup JSON (menu ⋮ na home; importação fica p/ depois)
 
-## Sprint 3 — Sincronização familiar
+## Sprint 3 — Sincronização familiar ◐ em andamento
 
-- [ ] Decidir backend (Supabase recomendado) + **login Google**
-- [ ] Grupo familiar com convite por link
-- [ ] Sync engine (push isDirty / pull updatedAt / realtime)
-- [ ] Upload de fotos
+- [x] Backend: Supabase (projeto criado; schema em `supabase/schema.sql`)
+- [x] Auth e-mail/senha + modo offline ("usar sem conta")
+- [x] Família com código de convite (criar/entrar, tela `/family`)
+- [x] Sync engine: push isDirty / pull updatedAt (LWW) / realtime / a cada 30s
+- [x] Migração v2: ids canônicos de categorias + isDirty em price_records e monthly_budgets
+- [ ] Upload de fotos para o Storage (Fase E)
+- [ ] **Fase final (celular)**: login Google + notificações locais + teste em 2 aparelhos
 
 ## Sprint 4 — Inteligência
 

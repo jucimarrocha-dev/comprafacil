@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../providers.dart';
+
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  bool _isSignUp = false;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.shopping_cart, size: 64),
+                const SizedBox(height: 8),
+                Text(
+                  'CompraFacil',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                Text(
+                  _isSignUp
+                      ? 'Crie sua conta para sincronizar com a família'
+                      : 'Entre para sincronizar com a família',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 24),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'E-mail'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Senha (mín. 6)'),
+                  onSubmitted: (_) => _submit(),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _loading ? null : _submit,
+                  child: _loading
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_isSignUp ? 'Criar conta' : 'Entrar'),
+                ),
+                TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () => setState(() {
+                            _isSignUp = !_isSignUp;
+                            _error = null;
+                          }),
+                  child: Text(
+                    _isSignUp
+                        ? 'Já tenho conta — entrar'
+                        : 'Não tenho conta — criar',
+                  ),
+                ),
+                const Divider(height: 32),
+                OutlinedButton.icon(
+                  onPressed: _loading
+                      ? null
+                      : () =>
+                          ref.read(offlineModeProvider.notifier).set(true),
+                  icon: const Icon(Icons.cloud_off_outlined),
+                  label: const Text('Usar sem conta (somente neste PC)'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Login com Google chega na versão Android.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    if (email.isEmpty || password.length < 6) {
+      setState(() => _error = 'Informe e-mail e senha com 6+ caracteres.');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final auth = ref.read(supabaseClientProvider).auth;
+    try {
+      if (_isSignUp) {
+        await auth.signUp(email: email, password: password);
+      } else {
+        await auth.signInWithPassword(email: email, password: password);
+      }
+      ref.read(offlineModeProvider.notifier).set(false);
+      // O redirect do router leva para a home.
+    } on AuthException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Erro inesperado: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+}

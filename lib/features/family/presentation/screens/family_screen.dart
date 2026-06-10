@@ -1,0 +1,204 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/family_repository.dart';
+import '../providers.dart';
+
+class FamilyScreen extends ConsumerStatefulWidget {
+  const FamilyScreen({super.key});
+
+  @override
+  ConsumerState<FamilyScreen> createState() => _FamilyScreenState();
+}
+
+class _FamilyScreenState extends ConsumerState<FamilyScreen> {
+  final _nameController = TextEditingController(text: 'Nossa família');
+  final _codeController = TextEditingController();
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final familyAsync = ref.watch(familyProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Família & sincronização')),
+      body: familyAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('Erro: $e')),
+        data: (family) => family == null
+            ? _buildSetup(context)
+            : _buildFamily(context, family),
+      ),
+    );
+  }
+
+  Widget _buildSetup(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          'Para sincronizar as listas, crie uma família ou entre numa '
+          'existente com o código de convite.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 24),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Criar família',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(labelText: 'Nome'),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _loading ? null : _create,
+                  icon: const Icon(Icons.add_home_outlined),
+                  label: const Text('Criar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Entrar com código',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _codeController,
+                  decoration: const InputDecoration(
+                    labelText: 'Código de convite',
+                    hintText: 'ex.: a1b2c3d4',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _loading ? null : _join,
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: const Text('Entrar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFamily(BuildContext context, FamilyGroup family) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                const Icon(Icons.family_restroom, size: 48),
+                const SizedBox(height: 8),
+                Text(family.name,
+                    style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 16),
+                Text('Código de convite',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SelectableText(
+                      family.inviteCode,
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineMedium
+                          ?.copyWith(letterSpacing: 2),
+                    ),
+                    IconButton(
+                      tooltip: 'Copiar',
+                      icon: const Icon(Icons.copy),
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(text: family.inviteCode),
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Código copiado!')),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Compartilhe este código com quem você quer que veja e '
+                  'edite as listas (ex.: sua esposa). A pessoa cria a conta '
+                  'dela e usa "Entrar com código".',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.cloud_done_outlined),
+            title: Text('Sincronização ativa'),
+            subtitle: Text(
+              'Suas listas, estoque e preços sincronizam automaticamente '
+              'com todos os membros.',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _create() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+    await _run(() => ref.read(familyRepositoryProvider).createFamily(name));
+  }
+
+  Future<void> _join() async {
+    final code = _codeController.text.trim();
+    if (code.isEmpty) return;
+    await _run(() => ref.read(familyRepositoryProvider).joinFamily(code));
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _loading = true);
+    try {
+      await action();
+      ref.invalidate(familyProvider);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erro: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+}

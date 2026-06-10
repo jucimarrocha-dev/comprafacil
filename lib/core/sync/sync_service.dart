@@ -1,0 +1,461 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../database/app_database.dart';
+
+/// Motor de sincronização offline-first.
+///
+/// - PUSH: registros com `isDirty = true` sobem via upsert; flag é limpa.
+/// - PULL: registros remotos com `updated_at > lastSyncAt` descem;
+///   conflitos resolvidos por last-write-wins (updatedAt mais recente vence).
+/// - REALTIME: mudanças da família chegam por subscription e aplicam
+///   o mesmo upsert local do pull.
+///
+/// Fotos NÃO sincronizam ainda (Fase E do Sprint 3).
+class SyncService {
+  SyncService({
+    required this.db,
+    required this.client,
+    required this.prefs,
+    required this.familyId,
+  });
+
+  final AppDatabase db;
+  final SupabaseClient client;
+  final SharedPreferences prefs;
+  final String familyId;
+
+  RealtimeChannel? _channel;
+
+  String get _lastSyncKey => 'lastSyncAt_$familyId';
+
+  Future<void> syncNow() async {
+    await _push();
+    await _pull();
+  }
+
+  // ===================== PUSH =====================
+
+  Future<void> _push() async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+
+    // Categorias: poucas e sem flag — upsert sempre (ids canônicos).
+    final cats = await db.select(db.categories).get();
+    if (cats.isNotEmpty) {
+      await client.from('categories').upsert([
+        for (final c in cats)
+          {
+            'id': c.id,
+            'family_id': familyId,
+            'name': c.name,
+            'icon': c.icon,
+            'aisle_order': c.aisleOrder,
+            'updated_at': nowIso,
+          },
+      ]);
+    }
+
+    final dirtyProducts = await (db.select(db.products)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyProducts.isNotEmpty) {
+      await client
+          .from('products')
+          .upsert([for (final p in dirtyProducts) _productOut(p)]);
+      await (db.update(db.products)
+            ..where((t) => t.id.isIn([for (final p in dirtyProducts) p.id])))
+          .write(const ProductsCompanion(isDirty: Value(false)));
+    }
+
+    final dirtyLists = await (db.select(db.shoppingLists)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyLists.isNotEmpty) {
+      await client
+          .from('shopping_lists')
+          .upsert([for (final l in dirtyLists) _listOut(l)]);
+      await (db.update(db.shoppingLists)
+            ..where((t) => t.id.isIn([for (final l in dirtyLists) l.id])))
+          .write(const ShoppingListsCompanion(isDirty: Value(false)));
+    }
+
+    final dirtyItems = await (db.select(db.listItems)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyItems.isNotEmpty) {
+      await client
+          .from('list_items')
+          .upsert([for (final i in dirtyItems) _itemOut(i)]);
+      await (db.update(db.listItems)
+            ..where((t) => t.id.isIn([for (final i in dirtyItems) i.id])))
+          .write(const ListItemsCompanion(isDirty: Value(false)));
+    }
+
+    final dirtyInventory = await (db.select(db.inventoryItems)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyInventory.isNotEmpty) {
+      await client
+          .from('inventory_items')
+          .upsert([for (final i in dirtyInventory) _inventoryOut(i)]);
+      await (db.update(db.inventoryItems)
+            ..where(
+                (t) => t.id.isIn([for (final i in dirtyInventory) i.id])))
+          .write(const InventoryItemsCompanion(isDirty: Value(false)));
+    }
+
+    final dirtyPrices = await (db.select(db.priceRecords)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyPrices.isNotEmpty) {
+      await client.from('price_records').upsert([
+        for (final p in dirtyPrices)
+          {
+            'id': p.id,
+            'family_id': familyId,
+            'product_id': p.productId,
+            'price': p.price,
+            'store_name': p.storeName,
+            'date': p.date.toUtc().toIso8601String(),
+          },
+      ]);
+      await (db.update(db.priceRecords)
+            ..where((t) => t.id.isIn([for (final p in dirtyPrices) p.id])))
+          .write(const PriceRecordsCompanion(isDirty: Value(false)));
+    }
+
+    final dirtyBudgets = await (db.select(db.monthlyBudgets)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyBudgets.isNotEmpty) {
+      await client.from('monthly_budgets').upsert([
+        for (final b in dirtyBudgets)
+          {
+            'id': b.id,
+            'family_id': familyId,
+            'year': b.year,
+            'month': b.month,
+            'limit_value': b.limitValue,
+          },
+      ]);
+      await (db.update(db.monthlyBudgets)
+            ..where((t) => t.id.isIn([for (final b in dirtyBudgets) b.id])))
+          .write(const MonthlyBudgetsCompanion(isDirty: Value(false)));
+    }
+  }
+
+  Map<String, dynamic> _productOut(Product p) => {
+        'id': p.id,
+        'family_id': familyId,
+        'name': p.name,
+        'brand': p.brand,
+        'category_id': p.categoryId,
+        'barcode': p.barcode,
+        'notes': p.notes,
+        'default_unit': p.defaultUnit,
+        'created_at': p.createdAt.toUtc().toIso8601String(),
+        'updated_at': p.updatedAt.toUtc().toIso8601String(),
+        'deleted_at': p.deletedAt?.toUtc().toIso8601String(),
+      };
+
+  Map<String, dynamic> _listOut(ShoppingList l) => {
+        'id': l.id,
+        'family_id': familyId,
+        'name': l.name,
+        'budget': l.budget,
+        'status': l.status.index,
+        'created_at': l.createdAt.toUtc().toIso8601String(),
+        'updated_at': l.updatedAt.toUtc().toIso8601String(),
+        'completed_at': l.completedAt?.toUtc().toIso8601String(),
+        'deleted_at': l.deletedAt?.toUtc().toIso8601String(),
+      };
+
+  Map<String, dynamic> _itemOut(ListItem i) => {
+        'id': i.id,
+        'family_id': familyId,
+        'list_id': i.listId,
+        'product_id': i.productId,
+        'quantity': i.quantity,
+        'unit_price': i.unitPrice,
+        'is_checked': i.isChecked,
+        'note': i.note,
+        'sort_order': i.sortOrder,
+        'created_at': i.createdAt.toUtc().toIso8601String(),
+        'updated_at': i.updatedAt.toUtc().toIso8601String(),
+        'deleted_at': i.deletedAt?.toUtc().toIso8601String(),
+      };
+
+  Map<String, dynamic> _inventoryOut(InventoryItem i) => {
+        'id': i.id,
+        'family_id': familyId,
+        'product_id': i.productId,
+        'quantity': i.quantity,
+        'min_quantity': i.minQuantity,
+        'updated_at': i.updatedAt.toUtc().toIso8601String(),
+      };
+
+  // ===================== PULL =====================
+
+  Future<void> _pull() async {
+    final lastRaw = prefs.getString(_lastSyncKey);
+    final last = lastRaw ?? DateTime.utc(2000).toIso8601String();
+    final syncStart = DateTime.now().toUtc();
+
+    // Ordem importa: categorias → produtos → listas → itens → resto.
+    final cats =
+        await client.from('categories').select().eq('family_id', familyId);
+    for (final r in cats) {
+      await _applyCategory(r);
+    }
+
+    final products = await client
+        .from('products')
+        .select()
+        .eq('family_id', familyId)
+        .gt('updated_at', last);
+    for (final r in products) {
+      await _applyProduct(r);
+    }
+
+    final lists = await client
+        .from('shopping_lists')
+        .select()
+        .eq('family_id', familyId)
+        .gt('updated_at', last);
+    for (final r in lists) {
+      await _applyList(r);
+    }
+
+    final items = await client
+        .from('list_items')
+        .select()
+        .eq('family_id', familyId)
+        .gt('updated_at', last);
+    for (final r in items) {
+      await _applyItem(r);
+    }
+
+    final inventory = await client
+        .from('inventory_items')
+        .select()
+        .eq('family_id', familyId)
+        .gt('updated_at', last);
+    for (final r in inventory) {
+      await _applyInventory(r);
+    }
+
+    final prices = await client
+        .from('price_records')
+        .select()
+        .eq('family_id', familyId)
+        .gt('date', last);
+    for (final r in prices) {
+      await _applyPrice(r);
+    }
+
+    final budgets = await client
+        .from('monthly_budgets')
+        .select()
+        .eq('family_id', familyId);
+    for (final r in budgets) {
+      await _applyBudget(r);
+    }
+
+    await prefs.setString(_lastSyncKey, syncStart.toIso8601String());
+  }
+
+  // ----- apply (upsert local com last-write-wins) -----
+
+  DateTime? _dt(Object? v) =>
+      v == null ? null : DateTime.parse(v as String).toLocal();
+
+  double? _numOrNull(Object? v) => v == null ? null : (v as num).toDouble();
+
+  Future<void> _applyCategory(Map<String, dynamic> r) async {
+    await db.into(db.categories).insertOnConflictUpdate(
+          CategoriesCompanion(
+            id: Value(r['id'] as String),
+            name: Value(r['name'] as String),
+            icon: Value(r['icon'] as String? ?? '🛒'),
+            aisleOrder: Value(r['aisle_order'] as int? ?? 0),
+          ),
+        );
+  }
+
+  Future<void> _applyProduct(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at'])!;
+    final local = await (db.select(db.products)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+
+    await db.into(db.products).insertOnConflictUpdate(
+          ProductsCompanion(
+            id: Value(r['id'] as String),
+            name: Value(r['name'] as String),
+            brand: Value(r['brand'] as String?),
+            categoryId:
+                Value((r['category_id'] as String?) ?? kOtherCategoryId),
+            // photoPath NÃO é tocado (fotos sincronizam na Fase E).
+            barcode: Value(r['barcode'] as String?),
+            notes: Value(r['notes'] as String?),
+            defaultUnit: Value(r['default_unit'] as String? ?? 'un'),
+            createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
+            updatedAt: Value(remoteUpdated),
+            deletedAt: Value(_dt(r['deleted_at'])),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
+  Future<void> _applyList(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at'])!;
+    final local = await (db.select(db.shoppingLists)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+
+    await db.into(db.shoppingLists).insertOnConflictUpdate(
+          ShoppingListsCompanion(
+            id: Value(r['id'] as String),
+            name: Value(r['name'] as String),
+            budget: Value(_numOrNull(r['budget'])),
+            status: Value(ListStatus.values[(r['status'] as int?) ?? 0]),
+            createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
+            updatedAt: Value(remoteUpdated),
+            completedAt: Value(_dt(r['completed_at'])),
+            deletedAt: Value(_dt(r['deleted_at'])),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
+  Future<void> _applyItem(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at'])!;
+    final local = await (db.select(db.listItems)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+
+    await db.into(db.listItems).insertOnConflictUpdate(
+          ListItemsCompanion(
+            id: Value(r['id'] as String),
+            listId: Value(r['list_id'] as String),
+            productId: Value(r['product_id'] as String),
+            quantity: Value(_numOrNull(r['quantity']) ?? 1),
+            unitPrice: Value(_numOrNull(r['unit_price'])),
+            isChecked: Value(r['is_checked'] as bool? ?? false),
+            note: Value(r['note'] as String?),
+            sortOrder: Value((r['sort_order'] as num?)?.toInt() ?? 0),
+            createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
+            updatedAt: Value(remoteUpdated),
+            deletedAt: Value(_dt(r['deleted_at'])),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
+  Future<void> _applyInventory(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at'])!;
+    final local = await (db.select(db.inventoryItems)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+
+    await db.into(db.inventoryItems).insertOnConflictUpdate(
+          InventoryItemsCompanion(
+            id: Value(r['id'] as String),
+            productId: Value(r['product_id'] as String),
+            quantity: Value(_numOrNull(r['quantity']) ?? 0),
+            minQuantity: Value(_numOrNull(r['min_quantity']) ?? 1),
+            updatedAt: Value(remoteUpdated),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
+  Future<void> _applyPrice(Map<String, dynamic> r) async {
+    await db.into(db.priceRecords).insert(
+          PriceRecordsCompanion(
+            id: Value(r['id'] as String),
+            productId: Value(r['product_id'] as String),
+            price: Value(_numOrNull(r['price']) ?? 0),
+            storeName: Value(r['store_name'] as String?),
+            date: Value(_dt(r['date'])!),
+            isDirty: const Value(false),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<void> _applyBudget(Map<String, dynamic> r) async {
+    await db.into(db.monthlyBudgets).insertOnConflictUpdate(
+          MonthlyBudgetsCompanion(
+            id: Value(r['id'] as String),
+            year: Value(r['year'] as int),
+            month: Value(r['month'] as int),
+            limitValue: Value(_numOrNull(r['limit_value']) ?? 0),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
+  // ===================== REALTIME =====================
+
+  void startRealtime() {
+    final channel = client.channel('sync-$familyId');
+    for (final table in const [
+      'products',
+      'shopping_lists',
+      'list_items',
+      'inventory_items',
+    ]) {
+      channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'family_id',
+          value: familyId,
+        ),
+        callback: (payload) => unawaited(_applyRealtime(table, payload)),
+      );
+    }
+    channel.subscribe();
+    _channel = channel;
+  }
+
+  Future<void> _applyRealtime(
+    String table,
+    PostgresChangePayload payload,
+  ) async {
+    final r = payload.newRecord;
+    if (r['id'] == null) return; // ex.: DELETE (não usamos)
+    try {
+      switch (table) {
+        case 'products':
+          await _applyProduct(r);
+        case 'shopping_lists':
+          await _applyList(r);
+        case 'list_items':
+          await _applyItem(r);
+        case 'inventory_items':
+          await _applyInventory(r);
+      }
+    } catch (_) {
+      // Falha pontual no realtime é recuperada no próximo pull periódico.
+    }
+  }
+
+  void dispose() {
+    final channel = _channel;
+    if (channel != null) {
+      unawaited(client.removeChannel(channel));
+    }
+    _channel = null;
+  }
+}

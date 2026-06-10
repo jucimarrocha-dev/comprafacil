@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
-import 'package:uuid/uuid.dart';
 
 import 'daos/budget_dao.dart';
 import 'daos/inventory_dao.dart';
@@ -31,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -39,29 +38,24 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await _seedCategories();
         },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // v2: sync — flags isDirty + ids canônicos de categorias.
+            await m.addColumn(priceRecords, priceRecords.isDirty);
+            await m.addColumn(monthlyBudgets, monthlyBudgets.isDirty);
+            await _migrateToCanonicalCategoryIds();
+          }
+        },
       );
 
-  /// Categorias padrão, ordenadas pelo percurso típico de mercado.
+  /// Categorias padrão com ids canônicos (ver kSeedCategories).
   Future<void> _seedCategories() async {
-    const uuid = Uuid();
-    const seed = <(String, String, int)>[
-      ('Hortifruti', '🥬', 1),
-      ('Padaria', '🥖', 2),
-      ('Açougue', '🥩', 3),
-      ('Laticínios', '🥛', 4),
-      ('Mercearia', '🌾', 5),
-      ('Congelados', '🧊', 6),
-      ('Bebidas', '🥤', 7),
-      ('Limpeza', '🧴', 8),
-      ('Higiene', '🧼', 9),
-      ('Outros', '🛒', 99),
-    ];
     await batch((b) {
-      for (final (name, icon, order) in seed) {
+      for (final (id, name, icon, order) in kSeedCategories) {
         b.insert(
           categories,
           CategoriesCompanion.insert(
-            id: uuid.v4(),
+            id: id,
             name: name,
             icon: Value(icon),
             aisleOrder: Value(order),
@@ -69,5 +63,33 @@ class AppDatabase extends _$AppDatabase {
         );
       }
     });
+  }
+
+  /// Bancos criados na v1 semearam categorias com UUIDs aleatórios.
+  /// Troca para os ids canônicos, atualizando os produtos que as referenciam.
+  Future<void> _migrateToCanonicalCategoryIds() async {
+    for (final (id, name, icon, order) in kSeedCategories) {
+      final existing = await (select(categories)
+            ..where((t) => t.name.equals(name))
+            ..limit(1))
+          .getSingleOrNull();
+      if (existing == null) {
+        await into(categories).insert(
+          CategoriesCompanion.insert(
+            id: id,
+            name: name,
+            icon: Value(icon),
+            aisleOrder: Value(order),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+      } else if (existing.id != id) {
+        await (update(products)
+              ..where((t) => t.categoryId.equals(existing.id)))
+            .write(ProductsCompanion(categoryId: Value(id)));
+        await (update(categories)..where((t) => t.id.equals(existing.id)))
+            .write(CategoriesCompanion(id: Value(id)));
+      }
+    }
   }
 }

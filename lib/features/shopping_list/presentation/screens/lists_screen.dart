@@ -6,7 +6,10 @@ import 'package:intl/intl.dart';
 import '../../../../app.dart';
 import '../../../../core/backup/backup_service.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../auth/presentation/providers.dart';
+import '../../../family/presentation/providers.dart';
 import '../providers.dart';
 import '../widgets/list_form_dialog.dart';
 
@@ -16,11 +19,16 @@ class ListsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lists = ref.watch(listsProvider);
+    final session = ref.watch(sessionProvider);
+    final family = ref.watch(familyProvider);
+    final showFamilyBanner =
+        session != null && family.hasValue && family.value == null;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('CompraFacil'),
         actions: [
+          const _SyncIcon(),
           IconButton(
             tooltip: 'Estoque doméstico',
             icon: const Icon(Icons.inventory_2_outlined),
@@ -41,6 +49,12 @@ class ListsScreen extends ConsumerWidget {
               switch (action) {
                 case 'theme':
                   ref.read(themeModeProvider.notifier).toggle();
+                case 'family':
+                  context.push('/family');
+                case 'login':
+                  ref.read(offlineModeProvider.notifier).set(false);
+                case 'logout':
+                  await ref.read(supabaseClientProvider).auth.signOut();
                 case 'backup':
                   final path = await BackupService(
                     ref.read(appDatabaseProvider),
@@ -55,22 +69,55 @@ class ListsScreen extends ConsumerWidget {
                   }
               }
             },
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'theme', child: Text('Alternar tema')),
-              PopupMenuItem(value: 'backup', child: Text('Exportar backup')),
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                  value: 'theme', child: Text('Alternar tema')),
+              if (session != null)
+                const PopupMenuItem(
+                  value: 'family',
+                  child: Text('Família & sincronização'),
+                ),
+              const PopupMenuItem(
+                  value: 'backup', child: Text('Exportar backup')),
+              if (session != null)
+                const PopupMenuItem(
+                    value: 'logout', child: Text('Sair da conta'))
+              else
+                const PopupMenuItem(
+                    value: 'login', child: Text('Entrar / criar conta')),
             ],
           ),
         ],
       ),
-      body: lists.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Erro: $e')),
-        data: (data) => data.isEmpty
-            ? const _EmptyState()
-            : ListView.builder(
-                itemCount: data.length,
-                itemBuilder: (context, i) => _ListTile(list: data[i]),
+      body: Column(
+        children: [
+          if (showFamilyBanner)
+            MaterialBanner(
+              content: const Text(
+                'Crie ou entre numa família para sincronizar as listas.',
               ),
+              leading: const Icon(Icons.family_restroom),
+              actions: [
+                TextButton(
+                  onPressed: () => context.push('/family'),
+                  child: const Text('Configurar'),
+                ),
+              ],
+            ),
+          Expanded(
+            child: lists.when(
+              loading: () =>
+                  const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Erro: $e')),
+              data: (data) => data.isEmpty
+                  ? const _EmptyState()
+                  : ListView.builder(
+                      itemCount: data.length,
+                      itemBuilder: (context, i) => _ListTile(list: data[i]),
+                    ),
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createList(context, ref),
@@ -87,6 +134,46 @@ class ListsScreen extends ConsumerWidget {
         .read(shoppingListRepositoryProvider)
         .createList(name: result.name, budget: result.budget);
     if (context.mounted) context.go('/list/$id');
+  }
+}
+
+/// Ícone de status da sincronização (nuvem).
+class _SyncIcon extends ConsumerWidget {
+  const _SyncIcon();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(syncControllerProvider);
+    final session = ref.watch(sessionProvider);
+
+    final (IconData icon, String tooltip) = switch (status) {
+      SyncStatus.disabled => (
+          Icons.cloud_off_outlined,
+          session == null ? 'Entrar para sincronizar' : 'Configurar família',
+        ),
+      SyncStatus.syncing => (Icons.cloud_sync_outlined, 'Sincronizando…'),
+      SyncStatus.synced => (Icons.cloud_done_outlined, 'Sincronizado'),
+      SyncStatus.error => (
+          Icons.cloud_off,
+          'Erro de sincronização — toque para tentar de novo',
+        ),
+    };
+
+    return IconButton(
+      tooltip: tooltip,
+      icon: Icon(icon),
+      onPressed: () {
+        if (status == SyncStatus.disabled) {
+          if (session == null) {
+            ref.read(offlineModeProvider.notifier).set(false);
+          } else {
+            context.push('/family');
+          }
+        } else {
+          ref.read(syncControllerProvider.notifier).syncNow();
+        }
+      },
+    );
   }
 }
 

@@ -49,7 +49,15 @@ lib/
 
 Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/data/presentation.
 
-## Estado atual (Sprint 2 concluído)
+## Estado atual (Sprint 3 em andamento)
+
+- [x] Supabase: auth e-mail/senha (`/login`), modo offline, família com convite (`/family`)
+- [x] SyncService (`core/sync/`): push isDirty → pull updatedAt (last-write-wins) → realtime; timer 30s; ícone de nuvem na home
+- [x] Schema local v2: categorias com ids canônicos (`kSeedCategories`), isDirty em todas as tabelas sincronizáveis
+- [x] `env.dart` (gitignored) tem as chaves; schema remoto em `supabase/schema.sql`
+- [ ] Fotos no Storage (Fase E); login Google + notificações na fase Android
+
+### Sprint 2 (concluído)
 
 - [x] Estoque doméstico (`/inventory`): entrada automática ao concluir compra, +/- manual, mínimo configurável, "acabando" → adicionar à próxima lista
 - [x] Orçamento mensal (`/budget`): limite por mês, gasto real (compras concluídas), alertas in-app 80/90/100%

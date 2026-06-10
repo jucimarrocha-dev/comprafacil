@@ -30,7 +30,10 @@ class DriftBudgetRepository implements BudgetRepository {
     if (existing != null) {
       await _db.budgetDao.updateBudget(
         existing.id,
-        MonthlyBudgetsCompanion(limitValue: Value(limit)),
+        MonthlyBudgetsCompanion(
+          limitValue: Value(limit),
+          isDirty: const Value(true),
+        ),
       );
     } else {
       await _db.budgetDao.insertBudget(
