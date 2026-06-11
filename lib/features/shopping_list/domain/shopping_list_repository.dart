@@ -50,6 +50,15 @@ abstract interface class ProductRepository {
   /// Produto já conhecido pelo código de barras (null se nunca comprado).
   Future<Product?> byBarcode(String barcode);
 
+  /// Reusa ou cria um produto pelo nome (para estoque manual etc.).
+  Future<Product> getOrCreateProduct({
+    required String name,
+    String? categoryId,
+  });
+
+  /// Cria uma categoria personalizada.
+  Future<Category> createCategory({required String name, String icon});
+
   /// Atualiza a ficha do produto. [photoPath] só é gravado se não for null.
   Future<void> updateProduct(
     String id, {

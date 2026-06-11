@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../app.dart';
 import '../../../../core/backup/backup_service.dart';
@@ -64,6 +67,25 @@ class ListsScreen extends ConsumerWidget {
                       ),
                     );
                   }
+                case 'csv':
+                  final path = await BackupService(
+                    ref.read(appDatabaseProvider),
+                  ).exportPurchasesCsv();
+                  if (Platform.isAndroid || Platform.isIOS) {
+                    // Abre o compartilhar (WhatsApp, e-mail, Drive...).
+                    await SharePlus.instance.share(
+                      ShareParams(files: [XFile(path)]),
+                    );
+                  } else if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Compras exportadas (abra no Excel):\n$path',
+                        ),
+                        duration: const Duration(seconds: 6),
+                      ),
+                    );
+                  }
               }
             },
             itemBuilder: (context) => [
@@ -78,6 +100,8 @@ class ListsScreen extends ConsumerWidget {
                 ),
               const PopupMenuItem(
                   value: 'backup', child: Text('Exportar backup')),
+              const PopupMenuItem(
+                  value: 'csv', child: Text('Exportar compras (Excel)')),
               if (session != null)
                 const PopupMenuItem(
                     value: 'logout', child: Text('Sair da conta'))

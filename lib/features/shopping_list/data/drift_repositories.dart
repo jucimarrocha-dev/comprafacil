@@ -277,6 +277,20 @@ class DriftProductRepository implements ProductRepository {
       _db.productDao.byBarcode(barcode);
 
   @override
+  Future<Product> getOrCreateProduct({
+    required String name,
+    String? categoryId,
+  }) =>
+      _db.productDao.getOrCreate(name: name, categoryId: categoryId);
+
+  @override
+  Future<Category> createCategory({
+    required String name,
+    String icon = '🏷️',
+  }) =>
+      _db.productDao.createCategory(name: name, icon: icon);
+
+  @override
   Future<void> updateProduct(
     String id, {
     String? brand,

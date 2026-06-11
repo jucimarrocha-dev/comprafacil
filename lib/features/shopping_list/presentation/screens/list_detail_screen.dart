@@ -33,6 +33,13 @@ class ListDetailScreen extends ConsumerWidget {
         .fold<double>(0, (sum, e) => sum + e.lineTotal);
     final allChecked = items.isNotEmpty && items.every((e) => e.item.isChecked);
 
+    // Lista concluída há mais de 1h fica finalizada (somente leitura).
+    final isLocked = list != null &&
+        list.status == ListStatus.done &&
+        list.completedAt != null &&
+        DateTime.now().difference(list.completedAt!) >=
+            const Duration(hours: 1);
+
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -41,25 +48,28 @@ class ListDetailScreen extends ConsumerWidget {
         ),
         title: Text(list?.name ?? ''),
         actions: [
-          IconButton(
-            tooltip: 'Modo Mercado',
-            icon: const Icon(Icons.storefront_outlined),
-            onPressed: list == null
-                ? null
-                : () {
-                    if (list.status == ListStatus.planning) {
-                      ref
-                          .read(shoppingListRepositoryProvider)
-                          .setStatus(listId, ListStatus.shopping);
-                    }
-                    context.push('/list/$listId/shopping');
-                  },
-          ),
-          IconButton(
-            tooltip: 'Editar lista',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: list == null ? null : () => _editList(context, ref, list),
-          ),
+          if (!isLocked) ...[
+            IconButton(
+              tooltip: 'Modo Mercado',
+              icon: const Icon(Icons.storefront_outlined),
+              onPressed: list == null
+                  ? null
+                  : () {
+                      if (list.status == ListStatus.planning) {
+                        ref
+                            .read(shoppingListRepositoryProvider)
+                            .setStatus(listId, ListStatus.shopping);
+                      }
+                      context.push('/list/$listId/shopping');
+                    },
+            ),
+            IconButton(
+              tooltip: 'Editar lista',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed:
+                  list == null ? null : () => _editList(context, ref, list),
+            ),
+          ],
           IconButton(
             tooltip: 'Compartilhar',
             icon: const Icon(Icons.share_outlined),
@@ -71,6 +81,21 @@ class ListDetailScreen extends ConsumerWidget {
       body: Column(
         children: [
           BudgetBar(spent: spent, budget: list?.budget),
+          if (isLocked)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock_outline, size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Compra finalizada — somente leitura',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
           if (allChecked && list?.status != ListStatus.done)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -103,28 +128,34 @@ class ListDetailScreen extends ConsumerWidget {
           Expanded(
             child: items.isEmpty
                 ? const Center(child: Text('Lista vazia. Adicione itens!'))
-                : _GroupedItems(items: items, listId: listId),
+                : _GroupedItems(
+                    items: items,
+                    listId: listId,
+                    readOnly: isLocked,
+                  ),
           ),
         ],
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (Platform.isAndroid || Platform.isIOS)
-            FloatingActionButton.small(
-              heroTag: 'voice',
-              tooltip: 'Adicionar por voz',
-              onPressed: () => showVoiceAddSheet(context, listId),
-              child: const Icon(Icons.mic),
+      floatingActionButton: isLocked
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (Platform.isAndroid || Platform.isIOS)
+                  FloatingActionButton.small(
+                    heroTag: 'voice',
+                    tooltip: 'Adicionar por voz',
+                    onPressed: () => showVoiceAddSheet(context, listId),
+                    child: const Icon(Icons.mic),
+                  ),
+                const SizedBox(height: 12),
+                FloatingActionButton(
+                  heroTag: 'add',
+                  onPressed: () => showAddItemSheet(context, listId),
+                  child: const Icon(Icons.add),
+                ),
+              ],
             ),
-          const SizedBox(height: 12),
-          FloatingActionButton(
-            heroTag: 'add',
-            onPressed: () => showAddItemSheet(context, listId),
-            child: const Icon(Icons.add),
-          ),
-        ],
-      ),
     );
   }
 
@@ -165,10 +196,15 @@ class ListDetailScreen extends ConsumerWidget {
 
 /// Itens agrupados por categoria, na ordem do corredor (aisleOrder).
 class _GroupedItems extends ConsumerWidget {
-  const _GroupedItems({required this.items, required this.listId});
+  const _GroupedItems({
+    required this.items,
+    required this.listId,
+    this.readOnly = false,
+  });
 
   final List<ItemWithProduct> items;
   final String listId;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -190,7 +226,7 @@ class _GroupedItems extends ConsumerWidget {
           ),
         );
       }
-      widgets.add(_ItemTile(entry: e));
+      widgets.add(_ItemTile(entry: e, readOnly: readOnly));
     }
 
     return ListView(
@@ -201,9 +237,10 @@ class _GroupedItems extends ConsumerWidget {
 }
 
 class _ItemTile extends ConsumerWidget {
-  const _ItemTile({required this.entry});
+  const _ItemTile({required this.entry, this.readOnly = false});
 
   final ItemWithProduct entry;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -220,7 +257,8 @@ class _ItemTile extends ConsumerWidget {
 
     return Dismissible(
       key: ValueKey(item.id),
-      direction: DismissDirection.endToStart,
+      direction:
+          readOnly ? DismissDirection.none : DismissDirection.endToStart,
       background: Container(
         color: Theme.of(context).colorScheme.error,
         alignment: Alignment.centerRight,
@@ -262,7 +300,9 @@ class _ItemTile extends ConsumerWidget {
         ),
         subtitle:
             subtitleParts.isEmpty ? null : Text(subtitleParts.join(' • ')),
-        onChanged: (checked) async {
+        onChanged: readOnly
+            ? null
+            : (checked) async {
           if (checked == null) return;
           if (!checked) {
             await repo.toggleItem(item.id, checked: false);

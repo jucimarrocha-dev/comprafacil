@@ -11,5 +11,10 @@ abstract interface class InventoryRepository {
   Future<void> removeFromInventory(String inventoryItemId);
 
   /// Cria (ou soma a) a entrada de estoque de um produto.
-  Future<void> addStock(String productId, double quantity);
+  /// [minQuantity] define o alerta de "acabando" (só na criação/se informado).
+  Future<void> addStock(
+    String productId,
+    double quantity, {
+    double? minQuantity,
+  });
 }

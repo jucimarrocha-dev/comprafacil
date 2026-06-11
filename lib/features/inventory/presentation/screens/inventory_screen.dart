@@ -5,6 +5,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
 import '../../../shopping_list/presentation/providers.dart';
 import '../providers.dart';
+import '../widgets/add_stock_sheet.dart';
 
 class InventoryScreen extends ConsumerWidget {
   const InventoryScreen({super.key});
@@ -15,6 +16,11 @@ class InventoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Estoque doméstico')),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Adicionar ao estoque',
+        onPressed: () => showAddStockSheet(context),
+        child: const Icon(Icons.add),
+      ),
       body: inventory.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Erro: $e')),

@@ -16,6 +16,27 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
         ..orderBy([(t) => OrderingTerm.asc(t.aisleOrder)]))
       .watch();
 
+  /// Cria categoria personalizada, posicionada antes de "Outros".
+  Future<Category> createCategory({
+    required String name,
+    String icon = '🏷️',
+  }) async {
+    final all = await (select(categories)
+          ..where((t) => t.aisleOrder.isSmallerThanValue(99)))
+        .get();
+    final maxOrder = all.isEmpty
+        ? 0
+        : all.map((c) => c.aisleOrder).reduce((a, b) => a > b ? a : b);
+    final category = Category(
+      id: _uuid.v4(),
+      name: name,
+      icon: icon,
+      aisleOrder: maxOrder + 1,
+    );
+    await into(categories).insert(category);
+    return category;
+  }
+
   Future<Category> getFallbackCategory() async {
     final all = await (select(categories)
           ..orderBy([(t) => OrderingTerm.desc(t.aisleOrder)])

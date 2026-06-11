@@ -47,7 +47,11 @@ class DriftInventoryRepository implements InventoryRepository {
       _db.inventoryDao.deleteItem(inventoryItemId);
 
   @override
-  Future<void> addStock(String productId, double quantity) async {
+  Future<void> addStock(
+    String productId,
+    double quantity, {
+    double? minQuantity,
+  }) async {
     final existing = await _db.inventoryDao.byProduct(productId);
     final now = DateTime.now();
     if (existing != null) {
@@ -55,6 +59,8 @@ class DriftInventoryRepository implements InventoryRepository {
         existing.id,
         InventoryItemsCompanion(
           quantity: Value(existing.quantity + quantity),
+          minQuantity:
+              minQuantity != null ? Value(minQuantity) : const Value.absent(),
           updatedAt: Value(now),
           isDirty: const Value(true),
         ),
@@ -65,6 +71,8 @@ class DriftInventoryRepository implements InventoryRepository {
           id: _uuid.v4(),
           productId: productId,
           quantity: Value(quantity),
+          minQuantity:
+              minQuantity != null ? Value(minQuantity) : const Value.absent(),
           updatedAt: now,
         ),
       );

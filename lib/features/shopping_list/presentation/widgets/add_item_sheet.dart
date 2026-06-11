@@ -42,6 +42,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   bool _scanning = false;
   String? _scannedBarcode;
   String? _scannedBrand;
+  String? _infoMessage; // feedback exibido dentro do sheet
   TextEditingController? _nameFieldController;
 
   bool get _scannerAvailable =>
@@ -80,6 +81,8 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
             onSelected: (p) => setState(() {
               _selectedProduct = p;
               _name = p.name;
+              _categoryId = p.categoryId; // pré-preenche a categoria
+              _infoMessage = null;
             }),
             fieldViewBuilder:
                 (context, controller, focusNode, onFieldSubmitted) {
@@ -139,8 +142,19 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                         value: c.id,
                         child: Text('${c.icon} ${c.name}'),
                       ),
+                    const DropdownMenuItem<String?>(
+                      value: '__new__',
+                      child: Text('➕ Nova categoria…'),
+                    ),
                   ],
-                  onChanged: (v) => setState(() => _categoryId = v),
+                  onChanged: (v) async {
+                    if (v == '__new__') {
+                      final created = await _createCategory();
+                      setState(() => _categoryId = created?.id);
+                    } else {
+                      setState(() => _categoryId = v);
+                    }
+                  },
                 ),
               ),
             ],
@@ -153,6 +167,26 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
               hintText: 'Ex.: marca X, se tiver promoção',
             ),
           ),
+          if (_infoMessage != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer
+                    .withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_infoMessage!)),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
@@ -164,16 +198,70 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
     );
   }
 
+  /// Cria categoria personalizada via dialog (nome + emoji).
+  Future<Category?> _createCategory() async {
+    final nameController = TextEditingController();
+    final iconController = TextEditingController(text: '🏷️');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Nova categoria'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Nome',
+                hintText: 'Ex.: Churrasco',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: iconController,
+              decoration: const InputDecoration(
+                labelText: 'Emoji (opcional)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Criar'),
+          ),
+        ],
+      ),
+    );
+    final name = nameController.text.trim();
+    if (ok != true || name.isEmpty) return null;
+    final icon = iconController.text.trim();
+    return ref.read(productRepositoryProvider).createCategory(
+          name: name,
+          icon: icon.isEmpty ? '🏷️' : icon,
+        );
+  }
+
   /// Escaneia o código: produto conhecido → seleciona direto;
   /// desconhecido → busca nome/marca no Open Food Facts.
   Future<void> _scanBarcode() async {
-    final barcode = await Navigator.push<String>(
-      context,
+    // rootNavigator: garante que a câmera abre ACIMA do bottom sheet.
+    final barcode =
+        await Navigator.of(context, rootNavigator: true).push<String>(
       MaterialPageRoute(builder: (_) => const ScannerScreen()),
     );
     if (barcode == null || !mounted) return;
 
-    setState(() => _scanning = true);
+    setState(() {
+      _scanning = true;
+      _infoMessage = null;
+    });
     try {
       // 1. Produto já conhecido (comprado antes)?
       final known =
@@ -182,6 +270,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
         setState(() {
           _selectedProduct = known;
           _name = known.name;
+          _categoryId = known.categoryId;
           _nameFieldController?.text = known.name;
         });
         return;
@@ -190,7 +279,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
       // 2. Base aberta Open Food Facts.
       _scannedBarcode = barcode;
       final info = await OpenFoodFactsService.fetch(barcode);
-      if (info != null) {
+      if (info != null && mounted) {
         setState(() {
           _selectedProduct = null;
           _name = info.name;
@@ -198,14 +287,10 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           _nameFieldController?.text = info.name;
         });
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Produto não encontrado na base — digite o nome '
-              '(o código fica salvo para a próxima vez).',
-            ),
-          ),
-        );
+        setState(() {
+          _infoMessage = 'Produto não encontrado na base. Digite o nome — '
+              'o código fica salvo para a próxima leitura.';
+        });
       }
     } finally {
       if (mounted) setState(() => _scanning = false);
