@@ -15,7 +15,7 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Undo ao excluir (snackbar 5s com Desfazer)
 - [x] Pré-preencher preço com último preço pago
 - [x] Concluir compra → grava PriceRecord (antecipado do Sprint 2)
-- [ ] Testes de unidade dos repositórios
+- [x] Testes de unidade dos repositórios (`test/` — lista/compra, orçamento, lembretes)
 
 ## Sprint 2 — Orçamento, Estoque e Fotos ✔ concluído
 

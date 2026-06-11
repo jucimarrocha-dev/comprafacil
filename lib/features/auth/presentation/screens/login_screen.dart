@@ -17,6 +17,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   bool _isSignUp = false;
   bool _loading = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -62,9 +63,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _passwordController,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'Senha (mín. 6)'),
+                  obscureText: _obscurePassword,
+                  decoration: InputDecoration(
+                    labelText: 'Senha (mín. 6)',
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword
+                          ? 'Mostrar senha'
+                          : 'Ocultar senha',
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                      onPressed: () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
+                    ),
+                  ),
                   onSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) ...[
@@ -106,11 +121,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       : () =>
                           ref.read(offlineModeProvider.notifier).set(true),
                   icon: const Icon(Icons.cloud_off_outlined),
-                  label: const Text('Usar sem conta (somente neste PC)'),
+                  label: const Text('Usar sem conta (só neste aparelho)'),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Login com Google chega na versão Android.',
+                  'Login com Google em breve.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

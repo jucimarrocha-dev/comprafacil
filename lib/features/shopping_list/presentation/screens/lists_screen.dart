@@ -29,24 +29,16 @@ class ListsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CompraFacil'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.shopping_cart),
+            SizedBox(width: 8),
+            Text('CompraFacil'),
+          ],
+        ),
         actions: [
           const _SyncIcon(),
-          IconButton(
-            tooltip: 'Estoque doméstico',
-            icon: const Icon(Icons.inventory_2_outlined),
-            onPressed: () => context.push('/inventory'),
-          ),
-          IconButton(
-            tooltip: 'Orçamento mensal',
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            onPressed: () => context.push('/budget'),
-          ),
-          IconButton(
-            tooltip: 'Relatório do mês',
-            icon: const Icon(Icons.bar_chart_outlined),
-            onPressed: () => context.push('/reports'),
-          ),
           PopupMenuButton<String>(
             onSelected: (action) async {
               switch (action) {

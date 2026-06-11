@@ -58,7 +58,9 @@ Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/d
 - [x] Fotos sincronizam via Storage (upload no push, download no pull)
 - [x] Comparador de preços: mercado ao concluir, histórico na ficha, relatórios por mercado/top produtos/evolução
 - [x] Lembretes (`/reminders`): manuais com notificação agendada + preditivos com toggle (flutter_local_notifications; tabela local, não sincroniza)
-- [ ] Fase Android (final): login Google + permissão POST_NOTIFICATIONS + teste 2 aparelhos
+- [x] Android rodando: desugaring, permissões (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM), NDK 27, sync PC↔celular validado
+- [x] UI mobile: NavigationBar inferior (Listas/Estoque/Orçamento/Resumo), tema M3 polido, olho na senha
+- [ ] Login Google (requer Google Cloud Console) + teste com 2 contas
 
 ### Sprint 2 (concluído)
 

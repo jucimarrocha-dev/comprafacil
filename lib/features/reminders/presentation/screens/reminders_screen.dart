@@ -63,33 +63,6 @@ class RemindersScreen extends ConsumerWidget {
             )
           else
             for (final r in reminders) _ReminderTile(reminder: r),
-          const Divider(height: 24),
-          ListTile(
-            leading: const Icon(Icons.notification_add_outlined),
-            title: const Text('Testar notificação agora'),
-            subtitle: const Text('Verifica se as notificações funcionam'),
-            onTap: () async {
-              final notifications = ref.read(notificationServiceProvider);
-              await notifications.init();
-              final error = await notifications.showNow(
-                999,
-                '🛒 CompraFacil',
-                'Teste de notificação — funcionando!',
-              );
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      error == null
-                          ? 'Notificação enviada! Veja a central do Windows.'
-                          : 'Falhou: $error',
-                    ),
-                    duration: const Duration(seconds: 8),
-                  ),
-                );
-              }
-            },
-          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -109,7 +82,7 @@ class RemindersScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          final dateLabel = DateFormat('dd/MM/yyyy').format(date);
+          final dateLabel = DateFormat('dd/MM/yy').format(date);
           final timeLabel = time.format(context);
           return AlertDialog(
             title: const Text('Novo lembrete'),

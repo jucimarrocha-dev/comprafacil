@@ -5,11 +5,11 @@ import '../../features/auth/presentation/providers.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/budget/presentation/screens/budget_screen.dart';
 import '../../features/family/presentation/screens/family_screen.dart';
+import '../../features/home/home_shell.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/reminders/presentation/screens/reminders_screen.dart';
 import '../../features/reports/presentation/screens/report_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
-import '../../features/shopping_list/presentation/screens/lists_screen.dart';
 import '../../features/shopping_list/presentation/screens/shopping_mode_screen.dart';
 
 /// Router recriado quando login/offline mudam (perda de pilha aceitável
@@ -27,7 +27,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const ListsScreen()),
+      GoRoute(path: '/', builder: (context, state) => const HomeShell()),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),

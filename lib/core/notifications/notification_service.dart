@@ -30,10 +30,12 @@ class NotificationService {
         ),
       );
       await _plugin.initialize(settings);
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
-          ?.requestNotificationsPermission();
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await android?.requestNotificationsPermission();
+      // Alarmes exatos (Android 12+) — sem isso o sistema pode atrasar
+      // ou descartar lembretes agendados.
+      await android?.requestExactAlarmsPermission();
       _ready = true;
       lastError = null;
     } catch (e) {
@@ -73,17 +75,31 @@ class NotificationService {
     DateTime when,
   ) async {
     if (!_ready || !when.isAfter(DateTime.now())) return;
+    final scheduledDate = tz.TZDateTime.from(when, tz.local);
     try {
+      // Exato: dispara na hora certa mesmo com o aparelho em repouso.
       await _plugin.zonedSchedule(
         id,
         title,
         body,
-        tz.TZDateTime.from(when, tz.local),
+        scheduledDate,
         _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
     } catch (e) {
-      lastError = 'schedule: $e';
+      // Sem permissão de alarme exato → tenta inexato (pode atrasar).
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduledDate,
+          _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } catch (e2) {
+        lastError = 'schedule: $e2';
+      }
     }
   }
 
