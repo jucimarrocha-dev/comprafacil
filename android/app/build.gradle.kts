@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.jucimar.comprafacil"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36 // exigido pelo mobile_scanner
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -26,7 +26,7 @@ android {
         applicationId = "com.jucimar.comprafacil"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 23 // exigido pelo camera-core (Android 6+, cobre ~99% dos aparelhos)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

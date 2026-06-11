@@ -34,11 +34,24 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
         .get();
   }
 
-  /// Reusa produto existente (mesmo nome, case-insensitive) ou cria um novo.
+  /// Produto pelo código de barras (se já comprado antes).
+  Future<Product?> byBarcode(String barcode) => (select(products)
+        ..where((t) => t.deletedAt.isNull() & t.barcode.equals(barcode))
+        ..limit(1))
+      .getSingleOrNull();
+
+  /// Reusa produto existente (por código de barras ou nome) ou cria um novo.
   Future<Product> getOrCreate({
     required String name,
     String? categoryId,
+    String? barcode,
+    String? brand,
   }) async {
+    if (barcode != null) {
+      final byCode = await this.byBarcode(barcode);
+      if (byCode != null) return byCode;
+    }
+
     final existing = await (select(products)
           ..where(
             (t) =>
@@ -46,7 +59,26 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
           )
           ..limit(1))
         .getSingleOrNull();
-    if (existing != null) return existing;
+    if (existing != null) {
+      // Enriquece com o barcode/marca recém-descobertos.
+      if ((barcode != null && existing.barcode == null) ||
+          (brand != null && existing.brand == null)) {
+        await updateProduct(
+          existing.id,
+          ProductsCompanion(
+            barcode: barcode != null && existing.barcode == null
+                ? Value(barcode)
+                : const Value.absent(),
+            brand: brand != null && existing.brand == null
+                ? Value(brand)
+                : const Value.absent(),
+            updatedAt: Value(DateTime.now()),
+            isDirty: const Value(true),
+          ),
+        );
+      }
+      return existing;
+    }
 
     final now = DateTime.now();
     final resolvedCategoryId =
@@ -54,10 +86,10 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
     final product = Product(
       id: _uuid.v4(),
       name: name,
-      brand: null,
+      brand: brand,
       categoryId: resolvedCategoryId,
       photoPath: null,
-      barcode: null,
+      barcode: barcode,
       notes: null,
       defaultUnit: 'un',
       createdAt: now,

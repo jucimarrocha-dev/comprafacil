@@ -1,7 +1,12 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../scanner/data/open_food_facts_service.dart';
+import '../../../scanner/presentation/scanner_screen.dart';
 import '../providers.dart';
 
 /// Bottom sheet para adicionar item, com autocomplete por histórico.
@@ -34,6 +39,13 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   Product? _selectedProduct;
   String? _categoryId;
   bool _saving = false;
+  bool _scanning = false;
+  String? _scannedBarcode;
+  String? _scannedBrand;
+  TextEditingController? _nameFieldController;
+
+  bool get _scannerAvailable =>
+      !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   @override
   void dispose() {
@@ -70,19 +82,35 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
               _name = p.name;
             }),
             fieldViewBuilder:
-                (context, controller, focusNode, onFieldSubmitted) =>
-                    TextField(
-              controller: controller,
-              focusNode: focusNode,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Produto',
-                hintText: 'Ex.: Arroz 5kg',
-              ),
-              onChanged: (v) => _name = v,
-              onSubmitted: (_) => onFieldSubmitted(),
-            ),
+                (context, controller, focusNode, onFieldSubmitted) {
+              _nameFieldController = controller;
+              return TextField(
+                controller: controller,
+                focusNode: focusNode,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: 'Produto',
+                  hintText: 'Ex.: Arroz 5kg',
+                  suffixIcon: _scannerAvailable
+                      ? IconButton(
+                          tooltip: 'Escanear código de barras',
+                          icon: _scanning
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2),
+                                )
+                              : const Icon(Icons.qr_code_scanner),
+                          onPressed: _scanning ? null : _scanBarcode,
+                        )
+                      : null,
+                ),
+                onChanged: (v) => _name = v,
+                onSubmitted: (_) => onFieldSubmitted(),
+              );
+            },
           ),
           const SizedBox(height: 12),
           Row(
@@ -136,6 +164,54 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
     );
   }
 
+  /// Escaneia o código: produto conhecido → seleciona direto;
+  /// desconhecido → busca nome/marca no Open Food Facts.
+  Future<void> _scanBarcode() async {
+    final barcode = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const ScannerScreen()),
+    );
+    if (barcode == null || !mounted) return;
+
+    setState(() => _scanning = true);
+    try {
+      // 1. Produto já conhecido (comprado antes)?
+      final known =
+          await ref.read(productRepositoryProvider).byBarcode(barcode);
+      if (known != null) {
+        setState(() {
+          _selectedProduct = known;
+          _name = known.name;
+          _nameFieldController?.text = known.name;
+        });
+        return;
+      }
+
+      // 2. Base aberta Open Food Facts.
+      _scannedBarcode = barcode;
+      final info = await OpenFoodFactsService.fetch(barcode);
+      if (info != null) {
+        setState(() {
+          _selectedProduct = null;
+          _name = info.name;
+          _scannedBrand = info.brand;
+          _nameFieldController?.text = info.name;
+        });
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Produto não encontrado na base — digite o nome '
+              '(o código fica salvo para a próxima vez).',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
   Future<void> _save() async {
     final name = _name.trim();
     if (name.isEmpty) return;
@@ -151,6 +227,8 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           note: _noteController.text.trim().isEmpty
               ? null
               : _noteController.text.trim(),
+          barcode: _scannedBarcode,
+          brand: _scannedBrand,
         );
     if (mounted) Navigator.pop(context);
   }

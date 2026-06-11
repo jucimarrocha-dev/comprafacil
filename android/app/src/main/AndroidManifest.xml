@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Lembretes na hora exata (Android 12+; usuário autoriza em runtime) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- Scanner de código de barras -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Lista por voz -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="CompraFacil"
         android:name="${applicationName}"
@@ -48,6 +52,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Reconhecimento de voz (Android 11+) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>

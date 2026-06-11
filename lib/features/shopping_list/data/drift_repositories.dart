@@ -189,11 +189,15 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     String? categoryId,
     double quantity = 1,
     String? note,
+    String? barcode,
+    String? brand,
   }) async {
     final resolvedProductId = productId ??
         (await _db.productDao.getOrCreate(
           name: productName,
           categoryId: categoryId,
+          barcode: barcode,
+          brand: brand,
         ))
             .id;
     final now = DateTime.now();
@@ -267,6 +271,10 @@ class DriftProductRepository implements ProductRepository {
   @override
   Future<List<PriceRecord>> priceHistory(String productId) =>
       _db.productDao.priceHistory(productId);
+
+  @override
+  Future<Product?> byBarcode(String barcode) =>
+      _db.productDao.byBarcode(barcode);
 
   @override
   Future<void> updateProduct(

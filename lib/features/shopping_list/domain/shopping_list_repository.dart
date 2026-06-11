@@ -29,6 +29,8 @@ abstract interface class ShoppingListRepository {
     String? categoryId,
     double quantity,
     String? note,
+    String? barcode,
+    String? brand,
   });
   Future<void> toggleItem(String itemId, {required bool checked, double? unitPrice});
   Future<void> removeItem(String itemId);
@@ -44,6 +46,9 @@ abstract interface class ProductRepository {
 
   /// Histórico de preços (mais recentes primeiro).
   Future<List<PriceRecord>> priceHistory(String productId);
+
+  /// Produto já conhecido pelo código de barras (null se nunca comprado).
+  Future<Product?> byBarcode(String barcode);
 
   /// Atualiza a ficha do produto. [photoPath] só é gravado se não for null.
   Future<void> updateProduct(

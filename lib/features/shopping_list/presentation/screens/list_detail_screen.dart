@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../voice/presentation/voice_add_sheet.dart';
 import '../providers.dart';
 import 'dart:io';
 
@@ -106,9 +107,23 @@ class ListDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => showAddItemSheet(context, listId),
-        child: const Icon(Icons.add),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (Platform.isAndroid || Platform.isIOS)
+            FloatingActionButton.small(
+              heroTag: 'voice',
+              tooltip: 'Adicionar por voz',
+              onPressed: () => showVoiceAddSheet(context, listId),
+              child: const Icon(Icons.mic),
+            ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            heroTag: 'add',
+            onPressed: () => showAddItemSheet(context, listId),
+            child: const Icon(Icons.add),
+          ),
+        ],
       ),
     );
   }
