@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../app_database.dart';
+import '../models.dart';
 import '../tables.dart';
 
 part 'product_dao.g.dart';
@@ -132,6 +133,36 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
             ..orderBy([(t) => OrderingTerm.desc(t.date)])
             ..limit(limit))
           .get();
+
+  /// Comparador: estatísticas de preço por mercado, da mais barata
+  /// para a mais cara.
+  Future<List<StorePriceStats>> storePriceStats(String productId) async {
+    final records = await (select(priceRecords)
+          ..where((t) => t.productId.equals(productId))
+          ..orderBy([(t) => OrderingTerm.desc(t.date)]))
+        .get();
+
+    final byStore = <String, List<PriceRecord>>{};
+    for (final r in records) {
+      final store = (r.storeName?.isNotEmpty ?? false)
+          ? r.storeName!
+          : 'Sem mercado';
+      byStore.putIfAbsent(store, () => []).add(r);
+    }
+
+    final stats = [
+      for (final e in byStore.entries)
+        StorePriceStats(
+          store: e.key,
+          lowestPrice:
+              e.value.map((r) => r.price).reduce((a, b) => a < b ? a : b),
+          latestPrice: e.value.first.price, // já ordenado por data desc
+          latestDate: e.value.first.date,
+          samples: e.value.length,
+        ),
+    ]..sort((a, b) => a.lowestPrice.compareTo(b.lowestPrice));
+    return stats;
+  }
 
   /// Último preço pago — usado para pré-preencher e estimar totais.
   Future<double?> lastPrice(String productId) async {

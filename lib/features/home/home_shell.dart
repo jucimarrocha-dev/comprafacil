@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../budget/presentation/screens/budget_screen.dart';
 import '../inventory/presentation/screens/inventory_screen.dart';
+import '../prices/presentation/prices_screen.dart';
 import '../reports/presentation/screens/report_screen.dart';
 import '../shopping_list/presentation/screens/lists_screen.dart';
 
@@ -24,6 +25,7 @@ class _HomeShellState extends State<HomeShell> {
         children: const [
           ListsScreen(),
           InventoryScreen(),
+          PricesScreen(),
           BudgetScreen(),
           ReportScreen(),
         ],
@@ -41,6 +43,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
             label: 'Estoque',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.sell_outlined),
+            selectedIcon: Icon(Icons.sell),
+            label: 'Preços',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),

@@ -49,5 +49,7 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 
 - [x] Mercado da compra: dialog ao concluir + schema v3 (`store_name`, migração remota em `supabase/migrations/002_store_name.sql`)
 - [x] Histórico de preços na ficha do produto (menor preço destacado ⭐)
+- [x] Aba Preços: comparador por produto (família + comunidade)
+- [x] Preços comunitários anônimos (`community_prices`, migração 003; publicados no sync para produtos com barcode + mercado)
 - [x] Relatórios: por mercado, top produtos, evolução 6 meses
 - [ ] Receitas pelo estoque

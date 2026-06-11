@@ -73,6 +73,25 @@ class StoreSpend {
   final double total;
 }
 
+/// Estatística de preços de um produto num mercado (comparador).
+class StorePriceStats {
+  const StorePriceStats({
+    required this.store,
+    required this.lowestPrice,
+    required this.latestPrice,
+    required this.latestDate,
+    required this.samples,
+  });
+
+  final String store;
+  final double lowestPrice;
+  final double latestPrice;
+  final DateTime latestDate;
+
+  /// Quantidade de registros de preço.
+  final int samples;
+}
+
 /// Sugestão preditiva: "você compra X a cada N dias".
 class PurchaseSuggestion {
   const PurchaseSuggestion({

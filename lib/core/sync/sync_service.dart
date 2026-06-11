@@ -145,6 +145,34 @@ class SyncService {
             'date': p.date.toUtc().toIso8601String(),
           },
       ]);
+      // Comparador comunitário: publica preços ANÔNIMOS (barcode + mercado
+      // + preço) para todos os usuários do app. Upsert pelo id = idempotente.
+      final communityRows = <Map<String, dynamic>>[];
+      for (final p in dirtyPrices) {
+        final store = p.storeName;
+        if (store == null || store.isEmpty || p.price <= 0) continue;
+        final product = await (db.select(db.products)
+              ..where((t) => t.id.equals(p.productId)))
+            .getSingleOrNull();
+        final barcode = product?.barcode;
+        if (product == null || barcode == null || barcode.isEmpty) continue;
+        communityRows.add({
+          'id': p.id,
+          'barcode': barcode,
+          'product_name': product.name,
+          'store_name': store,
+          'price': p.price,
+          'created_at': p.date.toUtc().toIso8601String(),
+        });
+      }
+      if (communityRows.isNotEmpty) {
+        try {
+          await client.from('community_prices').upsert(communityRows);
+        } catch (_) {
+          // Tabela ainda não criada / sem rede — preços familiares seguem ok.
+        }
+      }
+
       await (db.update(db.priceRecords)
             ..where((t) => t.id.isIn([for (final p in dirtyPrices) p.id])))
           .write(const PriceRecordsCompanion(isDirty: Value(false)));

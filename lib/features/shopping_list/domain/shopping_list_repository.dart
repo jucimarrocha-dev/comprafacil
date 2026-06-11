@@ -47,6 +47,9 @@ abstract interface class ProductRepository {
   /// Histórico de preços (mais recentes primeiro).
   Future<List<PriceRecord>> priceHistory(String productId);
 
+  /// Comparador: preços por mercado (mais barato primeiro).
+  Future<List<StorePriceStats>> storePriceStats(String productId);
+
   /// Produto já conhecido pelo código de barras (null se nunca comprado).
   Future<Product?> byBarcode(String barcode);
 
