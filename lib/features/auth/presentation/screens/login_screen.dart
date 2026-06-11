@@ -1,7 +1,11 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/config/env.dart';
 import '../providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -114,6 +118,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : 'Não tenho conta — criar',
                   ),
                 ),
+                if (_googleAvailable) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : _googleLogin,
+                    icon: const Icon(Icons.g_mobiledata, size: 28),
+                    label: const Text('Entrar com Google'),
+                  ),
+                ],
                 const Divider(height: 32),
                 OutlinedButton.icon(
                   onPressed: _loading
@@ -123,18 +135,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   icon: const Icon(Icons.cloud_off_outlined),
                   label: const Text('Usar sem conta (só neste aparelho)'),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Login com Google em breve.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Google nativo: apenas Android/iOS e com o Client ID configurado.
+  bool get _googleAvailable =>
+      !kIsWeb &&
+      (Platform.isAndroid || Platform.isIOS) &&
+      Env.googleWebClientId.isNotEmpty;
+
+  Future<void> _googleLogin() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final ok = await signInWithGoogle(ref.read(supabaseClientProvider));
+      if (ok) ref.read(offlineModeProvider.notifier).set(false);
+      // O redirect do router leva para a home.
+    } on AuthException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Erro no login Google: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _submit() async {

@@ -56,9 +56,12 @@ final reminderSchedulerProvider = FutureProvider<void>((ref) async {
   final reminders = await repo.advanceOverdueAndGetAll();
   final now = DateTime.now();
 
-  // Fallback Windows: o agendamento nativo (zonedSchedule) não dispara de
-  // forma confiável no desktop; timers internos cobrem enquanto o app
-  // estiver aberto. No Android o agendamento do sistema funciona sozinho.
+  // Estratégia dupla:
+  // 1. Timer interno — dispara na hora exata enquanto o app está aberto
+  //    (confiável em qualquer plataforma; MIUI/Xiaomi não interfere).
+  // 2. Alarme do sistema (zonedSchedule) — cobre o app fechado no Android
+  //    (sujeito ao "Início automático"/bateria na MIUI).
+  // Mesmo id nos dois → o usuário vê uma única notificação.
   final timers = <Timer>[];
   ref.onDispose(() {
     for (final t in timers) {
@@ -70,15 +73,14 @@ final reminderSchedulerProvider = FutureProvider<void>((ref) async {
   for (final r in reminders) {
     if (!r.enabled || !r.nextDate.isAfter(now)) continue;
     final id = r.id.hashCode & 0x7fffffff;
-    if (Platform.isWindows) {
-      timers.add(
-        Timer(r.nextDate.difference(now), () {
-          notifications.showNow(id, '🛒 Lembrete de compra', r.title);
-          // Reagenda recorrentes / atualiza a lista.
-          ref.invalidateSelf();
-        }),
-      );
-    } else {
+    timers.add(
+      Timer(r.nextDate.difference(now), () {
+        notifications.showNow(id, '🛒 Lembrete de compra', r.title);
+        // Reagenda recorrentes / atualiza a lista.
+        ref.invalidateSelf();
+      }),
+    );
+    if (!Platform.isWindows) {
       await notifications.schedule(
         id,
         '🛒 Lembrete de compra',

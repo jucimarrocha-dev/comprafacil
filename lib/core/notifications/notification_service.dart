@@ -109,4 +109,31 @@ class NotificationService {
       await _plugin.cancelAll();
     } catch (_) {}
   }
+
+  /// Estado real das permissões/agendamentos no aparelho (diagnóstico).
+  Future<Map<String, String>> diagnostics() async {
+    final result = <String, String>{
+      'Serviço inicializado': _ready ? 'sim' : 'NÃO',
+      if (lastError != null) 'Último erro': lastError!,
+    };
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) {
+        result['Permissão de notificação'] =
+            (await android.areNotificationsEnabled() ?? false)
+                ? 'concedida'
+                : 'NEGADA';
+        result['Alarme exato permitido'] =
+            (await android.canScheduleExactNotifications() ?? false)
+                ? 'sim'
+                : 'NÃO (vai usar inexato)';
+      }
+      final pending = await _plugin.pendingNotificationRequests();
+      result['Notificações agendadas'] = pending.length.toString();
+    } catch (e) {
+      result['Erro no diagnóstico'] = '$e';
+    }
+    return result;
+  }
 }

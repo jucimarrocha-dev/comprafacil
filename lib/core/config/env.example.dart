@@ -5,4 +5,8 @@ abstract final class Env {
   static const supabaseUrl = 'https://ycvrrroavefazgyuuwua.supabase.co';
   static const supabaseAnonKey =
       'sb_publishable_rfTeRc8IlInrC18zPK4x1A_ZdzL2e_5';
+
+  /// Client ID OAuth tipo "Web" do Google Cloud Console
+  /// (ver docs/GOOGLE_LOGIN.md). Vazio = botão Google oculto.
+  static const googleWebClientId = '';
 }
