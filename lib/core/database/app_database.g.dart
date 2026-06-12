@@ -3023,9 +3023,15 @@ class $RemindersTable extends Reminders
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
       'created_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, title, nextDate, repeatDays, enabled, createdAt];
+      [id, title, nextDate, repeatDays, enabled, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3069,6 +3075,10 @@ class $RemindersTable extends Reminders
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -3090,6 +3100,8 @@ class $RemindersTable extends Reminders
           .read(DriftSqlType.bool, data['${effectivePrefix}enabled'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
     );
   }
 
@@ -3110,13 +3122,18 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final int? repeatDays;
   final bool enabled;
   final DateTime createdAt;
+
+  /// Última alteração — decide quem vence no sync (servidor dispara/avança;
+  /// app edita). Null = registro antigo (perde para o servidor).
+  final DateTime? updatedAt;
   const Reminder(
       {required this.id,
       required this.title,
       required this.nextDate,
       this.repeatDays,
       required this.enabled,
-      required this.createdAt});
+      required this.createdAt,
+      this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3128,6 +3145,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     }
     map['enabled'] = Variable<bool>(enabled);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     return map;
   }
 
@@ -3141,6 +3161,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           : Value(repeatDays),
       enabled: Value(enabled),
       createdAt: Value(createdAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
     );
   }
 
@@ -3154,6 +3177,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       repeatDays: serializer.fromJson<int?>(json['repeatDays']),
       enabled: serializer.fromJson<bool>(json['enabled']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
     );
   }
   @override
@@ -3166,6 +3190,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'repeatDays': serializer.toJson<int?>(repeatDays),
       'enabled': serializer.toJson<bool>(enabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
     };
   }
 
@@ -3175,7 +3200,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           DateTime? nextDate,
           Value<int?> repeatDays = const Value.absent(),
           bool? enabled,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          Value<DateTime?> updatedAt = const Value.absent()}) =>
       Reminder(
         id: id ?? this.id,
         title: title ?? this.title,
@@ -3183,6 +3209,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
         repeatDays: repeatDays.present ? repeatDays.value : this.repeatDays,
         enabled: enabled ?? this.enabled,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
       );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -3193,6 +3220,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           data.repeatDays.present ? data.repeatDays.value : this.repeatDays,
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -3204,14 +3232,15 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('nextDate: $nextDate, ')
           ..write('repeatDays: $repeatDays, ')
           ..write('enabled: $enabled, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, nextDate, repeatDays, enabled, createdAt);
+  int get hashCode => Object.hash(
+      id, title, nextDate, repeatDays, enabled, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3221,7 +3250,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.nextDate == this.nextDate &&
           other.repeatDays == this.repeatDays &&
           other.enabled == this.enabled &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -3231,6 +3261,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<int?> repeatDays;
   final Value<bool> enabled;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> updatedAt;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -3239,6 +3270,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.repeatDays = const Value.absent(),
     this.enabled = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -3248,6 +3280,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.repeatDays = const Value.absent(),
     this.enabled = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         title = Value(title),
@@ -3260,6 +3293,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<int>? repeatDays,
     Expression<bool>? enabled,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3269,6 +3303,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (repeatDays != null) 'repeat_days': repeatDays,
       if (enabled != null) 'enabled': enabled,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3280,6 +3315,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       Value<int?>? repeatDays,
       Value<bool>? enabled,
       Value<DateTime>? createdAt,
+      Value<DateTime?>? updatedAt,
       Value<int>? rowid}) {
     return RemindersCompanion(
       id: id ?? this.id,
@@ -3288,6 +3324,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       repeatDays: repeatDays ?? this.repeatDays,
       enabled: enabled ?? this.enabled,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3313,6 +3350,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3328,6 +3368,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('repeatDays: $repeatDays, ')
           ..write('enabled: $enabled, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5758,6 +5799,7 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<int?> repeatDays,
   Value<bool> enabled,
   required DateTime createdAt,
+  Value<DateTime?> updatedAt,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -5767,6 +5809,7 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<int?> repeatDays,
   Value<bool> enabled,
   Value<DateTime> createdAt,
+  Value<DateTime?> updatedAt,
   Value<int> rowid,
 });
 
@@ -5796,6 +5839,9 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$RemindersTableOrderingComposer
@@ -5824,6 +5870,9 @@ class $$RemindersTableOrderingComposer
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RemindersTableAnnotationComposer
@@ -5852,6 +5901,9 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager extends RootTableManager<
@@ -5883,6 +5935,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             Value<int?> repeatDays = const Value.absent(),
             Value<bool> enabled = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RemindersCompanion(
@@ -5892,6 +5945,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             repeatDays: repeatDays,
             enabled: enabled,
             createdAt: createdAt,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -5901,6 +5955,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             Value<int?> repeatDays = const Value.absent(),
             Value<bool> enabled = const Value.absent(),
             required DateTime createdAt,
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RemindersCompanion.insert(
@@ -5910,6 +5965,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             repeatDays: repeatDays,
             enabled: enabled,
             createdAt: createdAt,
+            updatedAt: updatedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

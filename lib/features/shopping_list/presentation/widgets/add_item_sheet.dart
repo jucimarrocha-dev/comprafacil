@@ -132,6 +132,11 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                 child: DropdownButtonFormField<String?>(
                   value: _categoryId,
                   decoration: const InputDecoration(labelText: 'Categoria'),
+                  // Lista longa: altura limitada com rolagem interna,
+                  // flutuando sobre a tela; cantos discretos.
+                  menuMaxHeight: 320,
+                  borderRadius: BorderRadius.circular(10),
+                  isExpanded: true,
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
@@ -140,22 +145,25 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
                     for (final c in categories)
                       DropdownMenuItem<String?>(
                         value: c.id,
-                        child: Text('${c.icon} ${c.name}'),
+                        child: Text(
+                          '${c.icon} ${c.name}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    const DropdownMenuItem<String?>(
-                      value: '__new__',
-                      child: Text('➕ Nova categoria…'),
-                    ),
                   ],
-                  onChanged: (v) async {
-                    if (v == '__new__') {
-                      final created = await _createCategory();
-                      setState(() => _categoryId = created?.id);
-                    } else {
-                      setState(() => _categoryId = v);
-                    }
-                  },
+                  onChanged: (v) => setState(() => _categoryId = v),
                 ),
+              ),
+              IconButton(
+                tooltip: 'Cadastrar nova categoria',
+                icon: const Icon(Icons.add_circle_outline),
+                onPressed: () async {
+                  final created = await _createCategory();
+                  // Seleciona apenas se realmente cadastrou.
+                  if (created != null) {
+                    setState(() => _categoryId = created.id);
+                  }
+                },
               ),
             ],
           ),

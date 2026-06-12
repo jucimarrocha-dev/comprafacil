@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/models.dart';
 import '../../../core/notifications/notification_service.dart';
 import '../../../core/prefs.dart';
+import '../../auth/presentation/providers.dart';
 import '../../shopping_list/presentation/providers.dart';
 import '../data/drift_reminder_repository.dart';
 import '../domain/reminder_repository.dart';
@@ -53,15 +54,15 @@ final reminderSchedulerProvider = FutureProvider<void>((ref) async {
   await notifications.init();
 
   final repo = ref.read(reminderRepositoryProvider);
-  final reminders = await repo.advanceOverdueAndGetAll();
-  final now = DateTime.now();
 
-  // Estratégia dupla:
-  // 1. Timer interno — dispara na hora exata enquanto o app está aberto
-  //    (confiável em qualquer plataforma; MIUI/Xiaomi não interfere).
-  // 2. Alarme do sistema (zonedSchedule) — cobre o app fechado no Android
-  //    (sujeito ao "Início automático"/bateria na MIUI).
-  // Mesmo id nos dois → o usuário vê uma única notificação.
+  // Com login no Android, o SERVIDOR é o dono dos lembretes: dispara o
+  // push (mesmo com app fechado), avança recorrentes e desativa os únicos.
+  // O app NÃO mexe no estado de disparo (evita corrida com o cron) e
+  // não agenda local (evita duplicata) — só recebe o estado via sync.
+  final serverHandles =
+      Platform.isAndroid && ref.watch(sessionProvider) != null;
+
+  final now = DateTime.now();
   final timers = <Timer>[];
   ref.onDispose(() {
     for (final t in timers) {
@@ -69,24 +70,37 @@ final reminderSchedulerProvider = FutureProvider<void>((ref) async {
     }
   });
 
-  await notifications.cancelAll();
-  for (final r in reminders) {
-    if (!r.enabled || !r.nextDate.isAfter(now)) continue;
-    final id = r.id.hashCode & 0x7fffffff;
-    timers.add(
-      Timer(r.nextDate.difference(now), () {
-        notifications.showNow(id, '🛒 Lembrete de compra', r.title);
-        // Reagenda recorrentes / atualiza a lista.
-        ref.invalidateSelf();
-      }),
-    );
-    if (!Platform.isWindows) {
-      await notifications.schedule(
-        id,
-        '🛒 Lembrete de compra',
-        r.title,
-        r.nextDate,
+  if (!serverHandles) {
+    // Modo local (offline ou Windows):
+    // 1. Timer interno — hora exata com o app aberto.
+    // 2. Alarme do sistema — app fechado no Android (sujeito à MIUI).
+    final reminders = await repo.advanceOverdueAndGetAll();
+    await notifications.cancelAll();
+    for (final r in reminders) {
+      if (!r.enabled || !r.nextDate.isAfter(now)) continue;
+      final id = r.id.hashCode & 0x7fffffff;
+      timers.add(
+        Timer(r.nextDate.difference(now), () async {
+          await notifications.showNow(
+            id,
+            '🛒 Lembrete de compra',
+            r.title,
+          );
+          // Único: já cumpriu o papel. Recorrente: reagenda no rebuild.
+          if (r.repeatDays == null) {
+            await repo.setEnabled(r.id, false);
+          }
+          ref.invalidateSelf();
+        }),
       );
+      if (!Platform.isWindows) {
+        await notifications.schedule(
+          id,
+          '🛒 Lembrete de compra',
+          r.title,
+          r.nextDate,
+        );
+      }
     }
   }
 

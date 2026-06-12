@@ -178,15 +178,46 @@ class SyncService {
           .write(const PriceRecordsCompanion(isDirty: Value(false)));
     }
 
-    // Lembretes server-side: espelha todos no Supabase (tabela pequena).
-    // O pg_cron dispara o push FCM na hora certa, mesmo com o app fechado.
+    // Lembretes server-side. Protocolo:
+    // 1. PULL: o servidor é dono do estado de disparo (cron desativa únicos
+    //    e avança recorrentes) — adota o que tiver updated_at mais novo.
+    // 2. PUSH: definições locais (criar/editar) sobem com o updated_at do
+    //    app; o mais novo vence — sem corrida, sem ressuscitar.
     final userId = client.auth.currentUser?.id;
     if (userId != null) {
       try {
-        final allReminders = await db.select(db.reminders).get();
-        if (allReminders.isNotEmpty) {
+        // ----- PULL (last-write-wins) -----
+        final remote =
+            await client.from('reminders').select().eq('user_id', userId);
+        final localAll = await db.select(db.reminders).get();
+        final localById = {for (final r in localAll) r.id: r};
+        for (final row in remote) {
+          final local = localById[row['id'] as String];
+          if (local == null) continue; // apagado no app → prune abaixo
+          final remoteUpdated = row['updated_at'] != null
+              ? DateTime.parse(row['updated_at'] as String).toLocal()
+              : DateTime.fromMillisecondsSinceEpoch(0);
+          final localUpdated =
+              local.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          if (remoteUpdated.isAfter(localUpdated)) {
+            await db.reminderDao.updateReminder(
+              local.id,
+              RemindersCompanion(
+                nextDate: Value(
+                  DateTime.parse(row['next_date'] as String).toLocal(),
+                ),
+                enabled: Value(row['enabled'] as bool? ?? true),
+                updatedAt: Value(remoteUpdated),
+              ),
+            );
+          }
+        }
+
+        // ----- PUSH -----
+        final all = await db.select(db.reminders).get();
+        if (all.isNotEmpty) {
           await client.from('reminders').upsert([
-            for (final r in allReminders)
+            for (final r in all)
               {
                 'id': r.id,
                 'user_id': userId,
@@ -195,11 +226,13 @@ class SyncService {
                 'next_date': r.nextDate.toUtc().toIso8601String(),
                 'repeat_days': r.repeatDays,
                 'enabled': r.enabled,
+                'updated_at':
+                    (r.updatedAt ?? r.createdAt).toUtc().toIso8601String(),
               },
           ]);
         }
         // Remove do remoto os lembretes apagados localmente.
-        final ids = [for (final r in allReminders) r.id];
+        final ids = [for (final r in all) r.id];
         var deletion = client.from('reminders').delete().eq('user_id', userId);
         if (ids.isNotEmpty) {
           deletion = deletion.not('id', 'in', '(${ids.join(',')})');

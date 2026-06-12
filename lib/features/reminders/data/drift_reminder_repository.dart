@@ -28,6 +28,7 @@ class DriftReminderRepository implements ReminderRepository {
           nextDate: firstDate,
           repeatDays: Value(repeatDays),
           createdAt: DateTime.now(),
+          updatedAt: Value(DateTime.now()),
         ),
       );
 
@@ -35,7 +36,10 @@ class DriftReminderRepository implements ReminderRepository {
   Future<void> setEnabled(String id, bool enabled) =>
       _db.reminderDao.updateReminder(
         id,
-        RemindersCompanion(enabled: Value(enabled)),
+        RemindersCompanion(
+          enabled: Value(enabled),
+          updatedAt: Value(DateTime.now()),
+        ),
       );
 
   @override
@@ -49,14 +53,26 @@ class DriftReminderRepository implements ReminderRepository {
     for (final r in all) {
       if (!r.nextDate.isBefore(now)) continue;
       final repeat = r.repeatDays;
-      if (repeat == null || repeat <= 0) continue;
+      if (repeat == null || repeat <= 0) {
+        // Único já disparado → desativa (o switch mostra que já passou).
+        if (r.enabled) {
+          await _db.reminderDao.updateReminder(
+            r.id,
+            RemindersCompanion(
+              enabled: const Value(false),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+        continue;
+      }
       var next = r.nextDate;
       while (next.isBefore(now)) {
         next = next.add(Duration(days: repeat));
       }
       await _db.reminderDao.updateReminder(
         r.id,
-        RemindersCompanion(nextDate: Value(next)),
+        RemindersCompanion(nextDate: Value(next), updatedAt: Value(now)),
       );
     }
     return _db.reminderDao.getAll();

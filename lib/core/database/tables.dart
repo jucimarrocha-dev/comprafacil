@@ -150,6 +150,10 @@ class Reminders extends Table {
   BoolColumn get enabled => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime()();
 
+  /// Última alteração — decide quem vence no sync (servidor dispara/avança;
+  /// app edita). Null = registro antigo (perde para o servidor).
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }

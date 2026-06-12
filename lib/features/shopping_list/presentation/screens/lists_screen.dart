@@ -143,6 +143,8 @@ class ListsScreen extends ConsumerWidget {
               data: (data) => data.isEmpty
                   ? const _EmptyState()
                   : ListView.builder(
+                      // Respiro para o último item não ficar sob o botão.
+                      padding: const EdgeInsets.only(bottom: 96),
                       itemCount: data.length,
                       itemBuilder: (context, i) => _ListTile(list: data[i]),
                     ),

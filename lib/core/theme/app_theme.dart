@@ -87,6 +87,9 @@ abstract final class AppTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        // Translúcido: deixa ver a lista por trás do botão.
+        backgroundColor: scheme.primaryContainer.withValues(alpha: 0.88),
+        foregroundColor: scheme.onPrimaryContainer,
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),

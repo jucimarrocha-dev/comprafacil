@@ -39,6 +39,7 @@ class InventoryScreen extends ConsumerWidget {
           }
           final low = items.where((e) => e.isLow).toList();
           return ListView(
+            padding: const EdgeInsets.only(bottom: 96),
             children: [
               if (low.isNotEmpty)
                 Padding(
@@ -73,7 +74,24 @@ class _InventoryTile extends ConsumerWidget {
     final repo = ref.read(inventoryRepositoryProvider);
     final item = entry.item;
 
-    return ListTile(
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        color: Theme.of(context).colorScheme.error,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(Icons.delete, color: Colors.white),
+      ),
+      onDismissed: (_) {
+        repo.removeFromInventory(item.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${entry.product.name} removido do estoque'),
+          ),
+        );
+      },
+      child: ListTile(
       leading: Text(
         entry.category?.icon ?? '🛒',
         style: const TextStyle(fontSize: 24),
@@ -114,6 +132,7 @@ class _InventoryTile extends ConsumerWidget {
             onPressed: () => repo.adjustQuantity(item.id, 1),
           ),
         ],
+      ),
       ),
     );
   }

@@ -94,6 +94,9 @@ Deno.serve(async (req) => {
         r.title,
       );
 
+      // updated_at marca que o SERVIDOR alterou — o app adota via sync
+      // (last-write-wins) em vez de reenviar o estado antigo.
+      const stamp = new Date().toISOString();
       if (r.repeat_days) {
         // Avança o recorrente para a próxima ocorrência futura.
         let next = new Date(r.next_date);
@@ -103,12 +106,12 @@ Deno.serve(async (req) => {
         }
         await supabase
           .from('reminders')
-          .update({ next_date: next.toISOString() })
+          .update({ next_date: next.toISOString(), updated_at: stamp })
           .eq('id', r.id);
       } else {
         await supabase
           .from('reminders')
-          .update({ enabled: false })
+          .update({ enabled: false, updated_at: stamp })
           .eq('id', r.id);
       }
     }

@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,6 +58,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) {
             // v5: novas categorias seed (insere as que faltam).
             await _migrateToCanonicalCategoryIds();
+          }
+          if (from < 6) {
+            // v6: updatedAt nos lembretes (resolução de conflito com o push).
+            await m.addColumn(reminders, reminders.updatedAt);
           }
         },
       );
