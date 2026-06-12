@@ -50,13 +50,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .fold<double>(0, (sum, e) => sum + e.lineTotal);
     final allChecked = items.isNotEmpty && items.every((e) => e.item.isChecked);
 
-    // Somente leitura: arquivada, ou concluída há mais de 1h.
+    // Somente leitura: concluída ou arquivada (trava imediata).
+    // Correções: botão "Reabrir compra" (cadeado na AppBar).
     final isLocked = list != null &&
-        (list.status == ListStatus.archived ||
-            (list.status == ListStatus.done &&
-                list.completedAt != null &&
-                DateTime.now().difference(list.completedAt!) >=
-                    const Duration(hours: 1)));
+        (list.status == ListStatus.done ||
+            list.status == ListStatus.archived);
 
     final estimated = ref.watch(estimatedTotalProvider(listId)).value;
 
@@ -68,6 +66,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ),
         title: Text(list?.name ?? ''),
         actions: [
+          if (isLocked && list.status == ListStatus.done)
+            IconButton(
+              tooltip: 'Reabrir compra (corrigir itens)',
+              icon: const Icon(Icons.lock_open_outlined),
+              onPressed: () async {
+                await ref
+                    .read(shoppingListRepositoryProvider)
+                    .setStatus(listId, ListStatus.shopping);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Compra reaberta — conclua de novo ao terminar.',
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
           if (!isLocked) ...[
             IconButton(
               tooltip: 'Modo Mercado',
@@ -120,7 +137,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     ],
                   ),
                 ),
-              if (allChecked && list?.status != ListStatus.done)
+              if (allChecked && !isLocked && list?.status != ListStatus.done)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: FilledButton.tonalIcon(
@@ -325,7 +342,8 @@ class _ItemTile extends ConsumerWidget {
         value: item.isChecked,
         controlAffinity: ListTileControlAffinity.leading,
         secondary: InkWell(
-          onTap: () => showProductSheet(context, entry.product),
+          onTap: () =>
+              showProductSheet(context, entry.product, readOnly: readOnly),
           borderRadius: BorderRadius.circular(20),
           child: entry.product.photoPath != null &&
                   File(entry.product.photoPath!).existsSync()

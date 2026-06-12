@@ -92,6 +92,10 @@ class DriftShoppingListRepository implements ShoppingListRepository {
 
   @override
   Future<void> completeList(String id, {String? storeName}) async {
+    final list = await _db.shoppingListDao.getList(id);
+    // Reaberta para correção (já tinha completedAt): só re-conclui,
+    // sem duplicar estoque e histórico de preços.
+    final isRecompletion = list?.completedAt != null;
     final items = await _db.shoppingListDao.getItems(id);
     final now = DateTime.now();
     await _db.transaction(() async {
@@ -106,7 +110,7 @@ class DriftShoppingListRepository implements ShoppingListRepository {
         );
       }
       for (final item in items) {
-        if (!item.isChecked) continue;
+        if (!item.isChecked || isRecompletion) continue;
         // Histórico de preços (comparador/relatórios/sugestões).
         if (item.unitPrice != null && item.unitPrice! > 0) {
           await _db.shoppingListDao.insertPriceRecord(

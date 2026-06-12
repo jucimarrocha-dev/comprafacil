@@ -12,22 +12,32 @@ import '../../../../core/utils/currency.dart';
 import '../providers.dart';
 
 /// Ficha do produto: foto, marca e observações.
-Future<void> showProductSheet(BuildContext context, Product product) {
+/// [readOnly] = só visualizar (listas finalizadas/arquivadas).
+Future<void> showProductSheet(
+  BuildContext context,
+  Product product, {
+  bool readOnly = false,
+}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     builder: (context) => Padding(
       padding:
           EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: ProductSheet(product: product),
+      child: ProductSheet(product: product, readOnly: readOnly),
     ),
   );
 }
 
 class ProductSheet extends ConsumerStatefulWidget {
-  const ProductSheet({super.key, required this.product});
+  const ProductSheet({
+    super.key,
+    required this.product,
+    this.readOnly = false,
+  });
 
   final Product product;
+  final bool readOnly;
 
   @override
   ConsumerState<ProductSheet> createState() => _ProductSheetState();
@@ -70,7 +80,7 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
           const SizedBox(height: 16),
           Center(
             child: InkWell(
-              onTap: _pickPhoto,
+              onTap: widget.readOnly ? null : _pickPhoto,
               borderRadius: BorderRadius.circular(12),
               child: _photoPath != null && File(_photoPath!).existsSync()
                   ? ClipRRect(
@@ -91,12 +101,19 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
                             .surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_a_photo_outlined, size: 36),
-                          SizedBox(height: 8),
-                          Text('Adicionar foto'),
+                          Icon(
+                            widget.readOnly
+                                ? Icons.image_not_supported_outlined
+                                : Icons.add_a_photo_outlined,
+                            size: 36,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            widget.readOnly ? 'Sem foto' : 'Adicionar foto',
+                          ),
                         ],
                       ),
                     ),
@@ -105,6 +122,7 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
           const SizedBox(height: 16),
           TextField(
             controller: _brandController,
+            enabled: !widget.readOnly,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Marca favorita',
@@ -114,17 +132,19 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
           const SizedBox(height: 12),
           TextField(
             controller: _notesController,
+            enabled: !widget.readOnly,
             decoration: const InputDecoration(
               labelText: 'Observações',
               hintText: 'Ex.: preferir embalagem de 500g',
             ),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.save_outlined),
-            label: const Text('Salvar'),
-          ),
+          if (!widget.readOnly)
+            FilledButton.icon(
+              onPressed: _save,
+              icon: const Icon(Icons.save_outlined),
+              label: const Text('Salvar'),
+            ),
           const SizedBox(height: 8),
           _PriceHistory(productId: widget.product.id),
         ],
