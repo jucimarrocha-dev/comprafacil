@@ -63,85 +63,11 @@ class RemindersScreen extends ConsumerWidget {
             )
           else
             for (final r in reminders) _ReminderTile(reminder: r),
-          const Divider(height: 24),
-          ListTile(
-            leading: const Icon(Icons.troubleshoot_outlined),
-            title: const Text('Diagnóstico de notificações'),
-            onTap: () => _showDiagnostics(context, ref),
-          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addReminder(context, ref),
         child: const Icon(Icons.add_alert_outlined),
-      ),
-    );
-  }
-
-  Future<void> _showDiagnostics(BuildContext context, WidgetRef ref) async {
-    final notifications = ref.read(notificationServiceProvider);
-    await notifications.init();
-    final info = await notifications.diagnostics();
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Diagnóstico'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final e in info.entries)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('${e.key}: ${e.value}'),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final error = await notifications.showNow(
-                998,
-                '🛒 CompraFacil',
-                'Teste imediato OK!',
-              );
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content:
-                        Text(error == null ? 'Enviada!' : 'Falhou: $error'),
-                  ),
-                );
-              }
-            },
-            child: const Text('Testar agora'),
-          ),
-          TextButton(
-            onPressed: () async {
-              await notifications.schedule(
-                997,
-                '🛒 CompraFacil',
-                'Teste agendado (15s) OK!',
-                DateTime.now().add(const Duration(seconds: 15)),
-              );
-              if (context.mounted) {
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      notifications.lastError == null
-                          ? 'Agendada para daqui a 15s — pode fechar o app!'
-                          : 'Falhou: ${notifications.lastError}',
-                    ),
-                    duration: const Duration(seconds: 6),
-                  ),
-                );
-              }
-            },
-            child: const Text('Testar em 15s'),
-          ),
-        ],
       ),
     );
   }
