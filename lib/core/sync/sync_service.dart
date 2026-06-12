@@ -178,6 +178,38 @@ class SyncService {
           .write(const PriceRecordsCompanion(isDirty: Value(false)));
     }
 
+    // Lembretes server-side: espelha todos no Supabase (tabela pequena).
+    // O pg_cron dispara o push FCM na hora certa, mesmo com o app fechado.
+    final userId = client.auth.currentUser?.id;
+    if (userId != null) {
+      try {
+        final allReminders = await db.select(db.reminders).get();
+        if (allReminders.isNotEmpty) {
+          await client.from('reminders').upsert([
+            for (final r in allReminders)
+              {
+                'id': r.id,
+                'user_id': userId,
+                'family_id': familyId,
+                'title': r.title,
+                'next_date': r.nextDate.toUtc().toIso8601String(),
+                'repeat_days': r.repeatDays,
+                'enabled': r.enabled,
+              },
+          ]);
+        }
+        // Remove do remoto os lembretes apagados localmente.
+        final ids = [for (final r in allReminders) r.id];
+        var deletion = client.from('reminders').delete().eq('user_id', userId);
+        if (ids.isNotEmpty) {
+          deletion = deletion.not('id', 'in', '(${ids.join(',')})');
+        }
+        await deletion;
+      } catch (_) {
+        // Tabela remota ainda não criada — lembretes locais seguem ok.
+      }
+    }
+
     final dirtyBudgets = await (db.select(db.monthlyBudgets)
           ..where((t) => t.isDirty.equals(true)))
         .get();

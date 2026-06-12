@@ -41,9 +41,11 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Lembretes preditivos por histórico (toggle on/off, máx. 1 notificação/dia, sugestões com "adicionar à lista")
 - [x] Lembretes manuais com notificação local (data/hora + recorrência; schema v4, locais ao dispositivo)
 - [x] Código de barras: scanner com lanterna → produto conhecido ou Open Food Facts → preenche nome/marca, salva barcode
-- [ ] Push via servidor (FCM) — resolve lembrete em segundo plano na Xiaomi + notificações de atividade da família
 - [x] Lista por voz: mic na tela da lista → fala → preview dos itens com quantidades → inserir (speech_to_text pt-BR + parser próprio)
-- [ ] Reconhecimento por foto / OCR de nota fiscal (precisam de API de visão — ex.: Claude API)
+- [x] Visual moderno: Material You (dynamic color), gráfico fl_chart no Resumo, confete ao concluir 🎉
+- [ ] Push via servidor (FCM) — PRÓXIMO: lembrete confiável em segundo plano + atividade da família
+- [ ] OCR de nota fiscal via Claude API — na fila
+- [ ] Reconhecimento por foto / receitas pelo estoque
 
 ## Sprint 5 — Análise ◐ antecipado (testável no PC)
 

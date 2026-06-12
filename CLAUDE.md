@@ -83,6 +83,14 @@ Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/d
 - [x] Concluir compra grava PriceRecord; último preço pré-preenche o dialog
 - [ ] Notificações, orçamento mensal, estoque, fotos → ver `docs/ROADMAP.md`
 
+## ⚠ Xiaomi/MIUI — notificações agendadas
+
+Desinstalar o app ZERA: permissão de notificação, alarme exato, Início
+automático e config de bateria. Após reinstalar, refazer:
+Configurações → Apps → Lista Fácil → Início automático ON + Bateria sem
+restrições. Conferir em Lembretes → Diagnóstico. Solução definitiva: push
+FCM (docs/FCM_PUSH.md).
+
 ## Convenções
 
 - Commits: conventional commits (`feat:`, `fix:`, `refactor:`...)

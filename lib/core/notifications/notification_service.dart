@@ -24,7 +24,7 @@ class NotificationService {
       const settings = InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         windows: WindowsInitializationSettings(
-          appName: 'CompraFacil',
+          appName: 'Lista Fácil',
           appUserModelId: 'com.jucimar.comprafacil',
           guid: 'd49b0314-ee7a-4626-bf79-97cdb8a991bb',
         ),

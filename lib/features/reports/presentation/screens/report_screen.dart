@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -162,8 +163,7 @@ class _EvolutionSection extends ConsumerWidget {
         ref.watch(monthlyTotalsProvider).value ?? const <MonthlySpend>[];
     if (months.every((m) => m.total == 0)) return const SizedBox.shrink();
 
-    final maxTotal =
-        months.map((m) => m.total).reduce((a, b) => a > b ? a : b);
+    final scheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,28 +173,73 @@ class _EvolutionSection extends ConsumerWidget {
           'Evolução (6 meses)',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const SizedBox(height: 8),
-        for (final m in months) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                DateFormat.MMM('pt_BR')
-                    .format(DateTime(m.year, m.month))
-                    .toUpperCase(),
-                style: Theme.of(context).textTheme.bodySmall,
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 200,
+          child: BarChart(
+            BarChartData(
+              alignment: BarChartAlignment.spaceAround,
+              gridData: const FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                leftTitles: const AxisTitles(),
+                topTitles: const AxisTitles(),
+                rightTitles: const AxisTitles(),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    getTitlesWidget: (value, meta) {
+                      final i = value.toInt();
+                      if (i < 0 || i >= months.length) {
+                        return const SizedBox.shrink();
+                      }
+                      final m = months[i];
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          DateFormat.MMM('pt_BR')
+                              .format(DateTime(m.year, m.month))
+                              .toUpperCase(),
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
-              Text(formatCurrency(m.total)),
-            ],
+              barGroups: [
+                for (final (i, m) in months.indexed)
+                  BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: m.total,
+                        width: 22,
+                        borderRadius: BorderRadius.circular(6),
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [
+                            scheme.primary,
+                            scheme.primary.withValues(alpha: 0.6),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            duration: const Duration(milliseconds: 400),
           ),
-          const SizedBox(height: 2),
-          LinearProgressIndicator(
-            value: maxTotal > 0 ? (m.total / maxTotal).clamp(0.0, 1.0) : 0,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(4),
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            'Toque nas barras para ver os valores',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 8),
-        ],
+        ),
         const SizedBox(height: 16),
       ],
     );

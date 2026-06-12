@@ -156,10 +156,13 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
     if (source == null) return;
 
     try {
+      // Fotos exibidas no máx. a 140px — 512px/70 já sobra qualidade
+      // e ocupa ~5x menos espaço (local e no Storage).
       final picked = await ImagePicker().pickImage(
         source: source,
-        maxWidth: 1024,
-        imageQuality: 80, // compressão
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 70,
       );
       if (picked == null) return;
 

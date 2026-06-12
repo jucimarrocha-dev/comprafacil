@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +11,6 @@ import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../voice/presentation/voice_add_sheet.dart';
 import '../providers.dart';
-import 'dart:io';
-
 import '../widgets/add_item_sheet.dart';
 import '../widgets/budget_bar.dart';
 import '../widgets/conclude_dialog.dart';
@@ -17,13 +18,29 @@ import '../widgets/list_form_dialog.dart';
 import '../widgets/price_dialog.dart';
 import '../widgets/product_sheet.dart';
 
-class ListDetailScreen extends ConsumerWidget {
+class ListDetailScreen extends ConsumerStatefulWidget {
   const ListDetailScreen({super.key, required this.listId});
 
   final String listId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListDetailScreen> createState() => _ListDetailScreenState();
+}
+
+class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
+  late final _confetti =
+      ConfettiController(duration: const Duration(seconds: 2));
+
+  String get listId => widget.listId;
+
+  @override
+  void dispose() {
+    _confetti.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final list = ref.watch(listProvider(listId)).value;
     final itemsAsync = ref.watch(listItemsProvider(listId));
     final items = itemsAsync.value ?? const <ItemWithProduct>[];
@@ -66,73 +83,75 @@ class ListDetailScreen extends ConsumerWidget {
             IconButton(
               tooltip: 'Editar lista',
               icon: const Icon(Icons.edit_outlined),
-              onPressed:
-                  list == null ? null : () => _editList(context, ref, list),
+              onPressed: list == null ? null : () => _editList(list),
             ),
           ],
           IconButton(
             tooltip: 'Compartilhar',
             icon: const Icon(Icons.share_outlined),
-            onPressed:
-                list == null ? null : () => _share(list, items, spent),
+            onPressed: list == null ? null : () => _share(list, items, spent),
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          BudgetBar(spent: spent, budget: list?.budget),
-          if (isLocked)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_outline, size: 16),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Compra finalizada — somente leitura',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          if (allChecked && list?.status != ListStatus.done)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: FilledButton.tonalIcon(
-                onPressed: () async {
-                  final repo = ref.read(shoppingListRepositoryProvider);
-                  final stores = await repo.recentStores();
-                  if (!context.mounted) return;
-                  final result = await showConcludeDialog(context, stores);
-                  if (result == null) return;
-                  await repo.completeList(
-                    listId,
-                    storeName: result.$2.isEmpty ? null : result.$2,
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Compra concluída! Preços salvos no histórico.',
-                        ),
+          Column(
+            children: [
+              BudgetBar(spent: spent, budget: list?.budget),
+              if (isLocked)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.lock_outline, size: 16),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Compra finalizada — somente leitura',
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.check),
-                label: const Text('Concluir compra'),
-              ),
-            ),
-          const Divider(height: 16),
-          Expanded(
-            child: items.isEmpty
-                ? const Center(child: Text('Lista vazia. Adicione itens!'))
-                : _GroupedItems(
-                    items: items,
-                    listId: listId,
-                    readOnly: isLocked,
+                    ],
                   ),
+                ),
+              if (allChecked && list?.status != ListStatus.done)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: FilledButton.tonalIcon(
+                    onPressed: _conclude,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Concluir compra'),
+                  ),
+                ),
+              const Divider(height: 16),
+              Expanded(
+                child: items.isEmpty
+                    ? const Center(child: Text('Lista vazia. Adicione itens!'))
+                    : _GroupedItems(
+                        items: items,
+                        listId: listId,
+                        readOnly: isLocked,
+                      ),
+              ),
+            ],
+          ),
+          // 🎉 Celebração ao concluir a compra
+          Align(
+            alignment: Alignment.topCenter,
+            child: ConfettiWidget(
+              confettiController: _confetti,
+              blastDirectionality: BlastDirectionality.explosive,
+              numberOfParticles: 35,
+              emissionFrequency: 0.05,
+              gravity: 0.25,
+              shouldLoop: false,
+              colors: const [
+                Colors.green,
+                Colors.orange,
+                Colors.blue,
+                Colors.pink,
+                Colors.yellow,
+              ],
+            ),
           ),
         ],
       ),
@@ -159,11 +178,27 @@ class ListDetailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _editList(
-    BuildContext context,
-    WidgetRef ref,
-    ShoppingList list,
-  ) async {
+  Future<void> _conclude() async {
+    final repo = ref.read(shoppingListRepositoryProvider);
+    final stores = await repo.recentStores();
+    if (!mounted) return;
+    final result = await showConcludeDialog(context, stores);
+    if (result == null) return;
+    await repo.completeList(
+      listId,
+      storeName: result.$2.isEmpty ? null : result.$2,
+    );
+    _confetti.play();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🎉 Compra concluída! Preços salvos no histórico.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _editList(ShoppingList list) async {
     final result = await showListFormDialog(
       context,
       initialName: list.name,
@@ -248,7 +283,8 @@ class _ItemTile extends ConsumerWidget {
     final item = entry.item;
 
     final subtitleParts = <String>[
-      if (item.quantity != 1) 'Qtd: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)}',
+      if (item.quantity != 1)
+        'Qtd: ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 2)}',
       if (item.unitPrice != null && item.unitPrice! > 0)
         formatCurrency(item.unitPrice!) +
             (item.quantity != 1 ? ' • ${formatCurrency(entry.lineTotal)}' : ''),
@@ -287,10 +323,10 @@ class _ItemTile extends ConsumerWidget {
           child: entry.product.photoPath != null &&
                   File(entry.product.photoPath!).existsSync()
               ? CircleAvatar(
-                  backgroundImage:
-                      FileImage(File(entry.product.photoPath!)),
+                  backgroundImage: FileImage(File(entry.product.photoPath!)),
                 )
-              : const CircleAvatar(child: Icon(Icons.edit_outlined, size: 18)),
+              : const CircleAvatar(
+                  child: Icon(Icons.edit_outlined, size: 18)),
         ),
         title: Text(
           entry.product.name,
@@ -303,29 +339,29 @@ class _ItemTile extends ConsumerWidget {
         onChanged: readOnly
             ? null
             : (checked) async {
-          if (checked == null) return;
-          if (!checked) {
-            await repo.toggleItem(item.id, checked: false);
-            return;
-          }
-          // Pré-preenche com o preço já informado ou o último preço pago.
-          final initialPrice = item.unitPrice ??
-              await ref
-                  .read(productRepositoryProvider)
-                  .lastPrice(entry.product.id);
-          if (!context.mounted) return;
-          final price = await showPriceDialog(
-            context,
-            productName: entry.product.name,
-            initialPrice: initialPrice,
-          );
-          if (price == null) return; // cancelou — não marca
-          await repo.toggleItem(
-            item.id,
-            checked: true,
-            unitPrice: price > 0 ? price : null,
-          );
-        },
+                if (checked == null) return;
+                if (!checked) {
+                  await repo.toggleItem(item.id, checked: false);
+                  return;
+                }
+                // Pré-preenche com o preço já informado ou o último pago.
+                final initialPrice = item.unitPrice ??
+                    await ref
+                        .read(productRepositoryProvider)
+                        .lastPrice(entry.product.id);
+                if (!context.mounted) return;
+                final price = await showPriceDialog(
+                  context,
+                  productName: entry.product.name,
+                  initialPrice: initialPrice,
+                );
+                if (price == null) return; // cancelou — não marca
+                await repo.toggleItem(
+                  item.id,
+                  checked: true,
+                  unitPrice: price > 0 ? price : null,
+                );
+              },
       ),
     );
   }

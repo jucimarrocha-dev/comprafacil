@@ -26,6 +26,11 @@ dependencies:
   mobile_scanner: ^6.0.0
   http: ^1.2.0
   speech_to_text: ^7.0.0
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.0
+  dynamic_color: ^1.7.0
+  fl_chart: ^0.69.0 # 1.x exige Flutter mais novo (Matrix4.translateByDouble)
+  confetti: ^0.8.0
   flutter_local_notifications: ^19.0.0
   timezone: ^0.10.0
 
@@ -41,21 +46,24 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/icon/icon_v2.png
+    - assets/icon/logo_novo.png
 
 # Ícone do app — gerar com: dart run flutter_launcher_icons
 flutter_launcher_icons:
   android: true
   windows:
     generate: true
-    image_path: "assets/icon/icon.png"
-  image_path: "assets/icon/icon.png"
-  adaptive_icon_background: "#2E7D32"
-  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+    image_path: "assets/icon/icon_v2.png" # Windows não aceita transparência
+  image_path: "assets/icon/icon_v3.png"
+  adaptive_icon_background: "#12BBBF"
+  adaptive_icon_foreground: "assets/icon/icon_foreground_v3.png"
 
 # Splash screen — gerar com: dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#2E7D32"
-  image: "assets/splash/splash.png"
+  color: "#12BBBF"
+  image: "assets/splash/splash_v2.png"
   android_12:
-    color: "#2E7D32"
-    image: "assets/splash/splash.png"
+    color: "#12BBBF"
+    image: "assets/splash/splash_v2.png"

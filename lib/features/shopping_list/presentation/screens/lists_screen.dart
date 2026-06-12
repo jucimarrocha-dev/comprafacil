@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../app.dart';
 import '../../../../core/backup/backup_service.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/push/push_providers.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../auth/presentation/providers.dart';
@@ -27,17 +28,24 @@ class ListsScreen extends ConsumerWidget {
     final family = ref.watch(familyProvider);
     // Inicializa/agenda as notificações de lembretes na abertura.
     ref.watch(reminderSchedulerProvider);
+    // Registra o token de push (FCM) quando logado com família.
+    ref.watch(pushRegistrarProvider);
     final showFamilyBanner =
         session != null && family.hasValue && family.value == null;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        centerTitle: false, // logo + nome alinhados à esquerda
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.shopping_cart),
-            SizedBox(width: 8),
-            Text('CompraFacil'),
+            Image.asset(
+              'assets/icon/logo_novo.png',
+              width: 32,
+              height: 32,
+            ),
+            const SizedBox(width: 10),
+            const Text('Lista Fácil'),
           ],
         ),
         actions: [

@@ -2,14 +2,23 @@ import 'package:flutter/material.dart';
 
 /// Tema Material 3 com visual moderno: cantos arredondados, inputs
 /// preenchidos, botões altos e superfícies suaves.
+/// Com Material You (Android 12+): adota as cores do papel de parede.
 abstract final class AppTheme {
-  static const _seed = Color(0xFF2E7D32); // verde
+  static const _seed = Color(0xFF12BBBF); // teal do logo Lista Fácil
 
   static ThemeData get light => _base(Brightness.light);
   static ThemeData get dark => _base(Brightness.dark);
 
-  static ThemeData _base(Brightness brightness) {
-    final scheme =
+  /// Tema a partir do esquema dinâmico do sistema (Material You).
+  /// [dynamicScheme] null = fallback para o verde da marca.
+  static ThemeData fromDynamic(
+    Brightness brightness,
+    ColorScheme? dynamicScheme,
+  ) =>
+      _base(brightness, dynamicScheme);
+
+  static ThemeData _base(Brightness brightness, [ColorScheme? dynamic]) {
+    final scheme = dynamic ??
         ColorScheme.fromSeed(seedColor: _seed, brightness: brightness);
 
     return ThemeData(

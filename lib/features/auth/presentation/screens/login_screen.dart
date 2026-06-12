@@ -43,10 +43,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.shopping_cart, size: 64),
-                const SizedBox(height: 8),
+                Center(
+                  child: Image.asset(
+                    'assets/icon/logo_novo.png',
+                    width: 120,
+                    height: 120,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(
-                  'CompraFacil',
+                  'Lista Fácil',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),

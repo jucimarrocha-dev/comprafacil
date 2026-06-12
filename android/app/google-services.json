@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "594549411663",
+    "project_id": "lista-facil-5d448",
+    "storage_bucket": "lista-facil-5d448.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:594549411663:android:5d27217147373f4bfd7f3a",
+        "android_client_info": {
+          "package_name": "com.jucimar.comprafacil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNMgGzj51uKCVNIByIFshcM_HEUzDXisE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
