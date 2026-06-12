@@ -9,6 +9,7 @@ import '../../features/home/home_shell.dart';
 import '../../features/inventory/presentation/screens/inventory_screen.dart';
 import '../../features/reminders/presentation/screens/reminders_screen.dart';
 import '../../features/reports/presentation/screens/report_screen.dart';
+import '../../features/shopping_list/presentation/screens/history_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/shopping_mode_screen.dart';
 
@@ -51,6 +52,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reminders',
         builder: (context, state) => const RemindersScreen(),
+      ),
+      GoRoute(
+        path: '/history',
+        builder: (context, state) => const HistoryScreen(),
       ),
       GoRoute(
         path: '/list/:id',

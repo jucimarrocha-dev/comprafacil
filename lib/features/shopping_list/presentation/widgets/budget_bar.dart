@@ -4,10 +4,13 @@ import '../../../../core/utils/currency.dart';
 
 /// Barra de progresso: gasto vs. valor previsto.
 class BudgetBar extends StatelessWidget {
-  const BudgetBar({super.key, required this.spent, this.budget});
+  const BudgetBar({super.key, required this.spent, this.budget, this.estimated});
 
   final double spent;
   final double? budget;
+
+  /// Custo estimado da lista inteira (últimos preços conhecidos).
+  final double? estimated;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +39,17 @@ class BudgetBar extends StatelessWidget {
               ),
             ],
           ),
+          if (estimated != null && estimated! > spent) ...[
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'Estimado: ${formatCurrency(estimated!)} '
+                '(pelos últimos preços)',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
           if (ratio != null) ...[
             const SizedBox(height: 8),
             LinearProgressIndicator(

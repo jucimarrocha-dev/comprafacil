@@ -16,9 +16,32 @@ class ShoppingListDao extends DatabaseAccessor<AppDatabase>
   // ---------- Listas ----------
 
   Stream<List<ShoppingList>> watchLists() => (select(shoppingLists)
-        ..where((t) => t.deletedAt.isNull())
+        ..where(
+          (t) =>
+              t.deletedAt.isNull() &
+              t.status.equalsValue(ListStatus.archived).not(),
+        )
         ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
       .watch();
+
+  Stream<List<ShoppingList>> watchArchivedLists() => (select(shoppingLists)
+        ..where(
+          (t) =>
+              t.deletedAt.isNull() &
+              t.status.equalsValue(ListStatus.archived),
+        )
+        ..orderBy([(t) => OrderingTerm.desc(t.completedAt)]))
+      .watch();
+
+  Future<List<ShoppingList>> getOldCompleted(DateTime before) =>
+      (select(shoppingLists)
+            ..where(
+              (t) =>
+                  t.deletedAt.isNull() &
+                  t.status.equalsValue(ListStatus.done) &
+                  t.completedAt.isSmallerThanValue(before),
+            ))
+          .get();
 
   Stream<ShoppingList?> watchList(String id) =>
       (select(shoppingLists)..where((t) => t.id.equals(id)))

@@ -151,16 +151,18 @@ class _BigItemTile extends ConsumerWidget {
             .lastPrice(entry.product.id);
     if (!context.mounted) return;
 
-    final price = await showPriceDialog(
+    final result = await showPriceDialog(
       context,
       productName: entry.product.name,
       initialPrice: initialPrice,
+      initialQuantity: item.quantity,
     );
-    if (price == null) return;
+    if (result == null) return;
     await repo.toggleItem(
       item.id,
       checked: true,
-      unitPrice: price > 0 ? price : null,
+      unitPrice: result.price > 0 ? result.price : null,
+      quantity: result.quantity,
     );
   }
 }

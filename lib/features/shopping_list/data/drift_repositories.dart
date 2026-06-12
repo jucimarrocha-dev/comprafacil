@@ -76,6 +76,21 @@ class DriftShoppingListRepository implements ShoppingListRepository {
       );
 
   @override
+  Stream<List<ShoppingList>> watchArchived() =>
+      _db.shoppingListDao.watchArchivedLists();
+
+  @override
+  Future<void> archiveOldCompleted({
+    Duration age = const Duration(hours: 24),
+  }) async {
+    final old = await _db.shoppingListDao
+        .getOldCompleted(DateTime.now().subtract(age));
+    for (final list in old) {
+      await setStatus(list.id, ListStatus.archived);
+    }
+  }
+
+  @override
   Future<void> completeList(String id, {String? storeName}) async {
     final items = await _db.shoppingListDao.getItems(id);
     final now = DateTime.now();
@@ -220,6 +235,7 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     String itemId, {
     required bool checked,
     double? unitPrice,
+    double? quantity,
   }) =>
       _db.shoppingListDao.updateItem(
         itemId,
@@ -227,6 +243,7 @@ class DriftShoppingListRepository implements ShoppingListRepository {
           isChecked: Value(checked),
           unitPrice:
               unitPrice != null ? Value(unitPrice) : const Value.absent(),
+          quantity: quantity != null ? Value(quantity) : const Value.absent(),
           updatedAt: Value(DateTime.now()),
           isDirty: const Value(true),
         ),

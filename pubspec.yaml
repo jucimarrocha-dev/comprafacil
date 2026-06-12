@@ -31,6 +31,7 @@ dependencies:
   dynamic_color: ^1.7.0
   fl_chart: ^0.69.0 # 1.x exige Flutter mais novo (Matrix4.translateByDouble)
   confetti: ^0.8.0
+  home_widget: ^0.7.0
   flutter_local_notifications: ^19.0.0
   timezone: ^0.10.0
 

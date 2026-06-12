@@ -13,6 +13,12 @@ abstract interface class ShoppingListRepository {
   Future<void> updateListInfo(String id, {String? name, double? budget});
   Future<void> setStatus(String id, ListStatus status);
   Future<void> deleteList(String id);
+
+  /// Listas arquivadas (histórico).
+  Stream<List<ShoppingList>> watchArchived();
+
+  /// Arquiva automaticamente as concluídas há mais de [age].
+  Future<void> archiveOldCompleted({Duration age});
   Future<String> duplicateList(String id);
 
   /// Conclui a compra: marca como done, grava o histórico de preços
@@ -32,7 +38,12 @@ abstract interface class ShoppingListRepository {
     String? barcode,
     String? brand,
   });
-  Future<void> toggleItem(String itemId, {required bool checked, double? unitPrice});
+  Future<void> toggleItem(
+    String itemId, {
+    required bool checked,
+    double? unitPrice,
+    double? quantity,
+  });
   Future<void> removeItem(String itemId);
 
   /// Desfaz um removeItem (limpa o soft delete).

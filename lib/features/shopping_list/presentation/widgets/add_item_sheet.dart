@@ -308,6 +308,42 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   Future<void> _save() async {
     final name = _name.trim();
     if (name.isEmpty) return;
+
+    // Aviso de duplicado: o item já está nesta lista?
+    final current =
+        ref.read(listItemsProvider(widget.listId)).value ?? const [];
+    final duplicate = current.where((e) {
+      if (e.item.isChecked) return false;
+      if (_selectedProduct != null) {
+        return e.product.id == _selectedProduct!.id;
+      }
+      return e.product.name.toLowerCase() == name.toLowerCase();
+    }).firstOrNull;
+    if (duplicate != null && mounted) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Item já está na lista'),
+          content: Text(
+            '"${duplicate.product.name}" já foi adicionado '
+            '(Qtd: ${duplicate.item.quantity.toStringAsFixed(duplicate.item.quantity % 1 == 0 ? 0 : 2)}). '
+            'Adicionar mesmo assim?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Adicionar mesmo assim'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+
     setState(() => _saving = true);
     final qty =
         double.tryParse(_qtyController.text.replaceAll(',', '.')) ?? 1;

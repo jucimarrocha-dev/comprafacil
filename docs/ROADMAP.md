@@ -44,8 +44,18 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Lista por voz: mic na tela da lista → fala → preview dos itens com quantidades → inserir (speech_to_text pt-BR + parser próprio)
 - [x] Visual moderno: Material You (dynamic color), gráfico fl_chart no Resumo, confete ao concluir 🎉
 - [ ] Push via servidor (FCM) — PRÓXIMO: lembrete confiável em segundo plano + atividade da família
-- [ ] OCR de nota fiscal via Claude API — na fila
+- [ ] 📌 FUTURO COMBINADO: OCR de nota fiscal via Claude API (foto do cupom → itens/preços; requer chave em console.anthropic.com, ~centavos/nota; alimenta comparador comunitário)
 - [ ] Reconhecimento por foto / receitas pelo estoque
+
+## Dia a dia (feedback de uso real) ✔
+
+- [x] Lista inteligente ✨: 1 toque monta a lista (estoque baixo + preditivos)
+- [x] Custo estimado da lista pelos últimos preços
+- [x] Quantidade ajustável no dialog de preço (decisão na gôndola)
+- [x] Aviso de item duplicado ao adicionar
+- [x] Arquivamento: concluídas → Histórico (auto 24h ou manual)
+- [x] Widget de tela inicial Android (lista ativa, toque abre o app)
+- [x] FABs translúcidos, dropdown de categoria com rolagem, excluir no estoque
 
 ## Sprint 5 — Análise ◐ antecipado (testável no PC)
 

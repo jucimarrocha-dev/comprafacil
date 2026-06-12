@@ -50,12 +50,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .fold<double>(0, (sum, e) => sum + e.lineTotal);
     final allChecked = items.isNotEmpty && items.every((e) => e.item.isChecked);
 
-    // Lista concluída há mais de 1h fica finalizada (somente leitura).
+    // Somente leitura: arquivada, ou concluída há mais de 1h.
     final isLocked = list != null &&
-        list.status == ListStatus.done &&
-        list.completedAt != null &&
-        DateTime.now().difference(list.completedAt!) >=
-            const Duration(hours: 1);
+        (list.status == ListStatus.archived ||
+            (list.status == ListStatus.done &&
+                list.completedAt != null &&
+                DateTime.now().difference(list.completedAt!) >=
+                    const Duration(hours: 1)));
+
+    final estimated = ref.watch(estimatedTotalProvider(listId)).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -97,7 +100,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         children: [
           Column(
             children: [
-              BudgetBar(spent: spent, budget: list?.budget),
+              BudgetBar(
+                spent: spent,
+                budget: list?.budget,
+                estimated: estimated,
+              ),
               if (isLocked)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -350,16 +357,18 @@ class _ItemTile extends ConsumerWidget {
                         .read(productRepositoryProvider)
                         .lastPrice(entry.product.id);
                 if (!context.mounted) return;
-                final price = await showPriceDialog(
+                final result = await showPriceDialog(
                   context,
                   productName: entry.product.name,
                   initialPrice: initialPrice,
+                  initialQuantity: item.quantity,
                 );
-                if (price == null) return; // cancelou — não marca
+                if (result == null) return; // cancelou — não marca
                 await repo.toggleItem(
                   item.id,
                   checked: true,
-                  unitPrice: price > 0 ? price : null,
+                  unitPrice: result.price > 0 ? result.price : null,
+                  quantity: result.quantity,
                 );
               },
       ),

@@ -9,11 +9,14 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../app.dart';
 import '../../../../core/backup/backup_service.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/models.dart';
 import '../../../../core/push/push_providers.dart';
+import '../../../../core/widget/widget_updater.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../auth/presentation/providers.dart';
 import '../../../family/presentation/providers.dart';
+import '../../../inventory/presentation/providers.dart';
 import '../../../reminders/presentation/providers.dart';
 import '../providers.dart';
 import '../widgets/list_form_dialog.dart';
@@ -30,6 +33,10 @@ class ListsScreen extends ConsumerWidget {
     ref.watch(reminderSchedulerProvider);
     // Registra o token de push (FCM) quando logado com família.
     ref.watch(pushRegistrarProvider);
+    // Arquiva compras concluídas há mais de 24h.
+    ref.watch(homeMaintenanceProvider);
+    // Mantém o widget de tela inicial atualizado.
+    ref.watch(homeWidgetUpdaterProvider);
     final showFamilyBanner =
         session != null && family.hasValue && family.value == null;
 
@@ -57,6 +64,8 @@ class ListsScreen extends ConsumerWidget {
                   ref.read(themeModeProvider.notifier).toggle();
                 case 'reminders':
                   context.push('/reminders');
+                case 'history':
+                  context.push('/history');
                 case 'family':
                   context.push('/family');
                 case 'login':
@@ -99,6 +108,8 @@ class ListsScreen extends ConsumerWidget {
             itemBuilder: (context) => [
               const PopupMenuItem(
                   value: 'reminders', child: Text('Lembretes')),
+              const PopupMenuItem(
+                  value: 'history', child: Text('Histórico de compras')),
               const PopupMenuItem(
                   value: 'theme', child: Text('Alternar tema')),
               if (session != null)
@@ -152,12 +163,72 @@ class ListsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _createList(context, ref),
-        icon: const Icon(Icons.add),
-        label: const Text('Nova lista'),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'smart',
+            tooltip: 'Lista inteligente: estoque acabando + sugestões',
+            onPressed: () => _smartList(context, ref),
+            child: const Icon(Icons.auto_awesome),
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'new',
+            onPressed: () => _createList(context, ref),
+            icon: const Icon(Icons.add),
+            label: const Text('Nova lista'),
+          ),
+        ],
       ),
     );
+  }
+
+  /// Monta a lista com 1 toque: itens acabando no estoque + sugestões
+  /// preditivas (frequência de compra).
+  Future<void> _smartList(BuildContext context, WidgetRef ref) async {
+    final inventory =
+        await ref.read(inventoryRepositoryProvider).watchInventory().first;
+    final low = inventory.where((e) => e.isLow);
+
+    var suggestions = <PurchaseSuggestion>[];
+    try {
+      suggestions =
+          await ref.read(reminderRepositoryProvider).purchaseSuggestions();
+    } catch (_) {}
+
+    // productId → nome (sem duplicar entre as duas fontes)
+    final picks = <String, String>{
+      for (final e in low) e.product.id: e.product.name,
+    };
+    for (final s in suggestions) {
+      picks.putIfAbsent(s.productId, () => s.name);
+    }
+
+    if (picks.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Estoque em dia — nada para sugerir! 🎉'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final repo = ref.read(shoppingListRepositoryProvider);
+    final listId = await repo.createList(
+      name: 'Compras ${DateFormat('dd/MM').format(DateTime.now())}',
+    );
+    for (final entry in picks.entries) {
+      await repo.addItem(
+        listId: listId,
+        productName: entry.value,
+        productId: entry.key,
+      );
+    }
+    if (context.mounted) context.go('/list/$listId');
   }
 
   Future<void> _createList(BuildContext context, WidgetRef ref) async {
@@ -242,6 +313,15 @@ class _ListTile extends ConsumerWidget {
               case 'duplicate':
                 final newId = await repo.duplicateList(list.id);
                 if (context.mounted) context.go('/list/$newId');
+              case 'archive':
+                await repo.setStatus(list.id, ListStatus.archived);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Movida para o Histórico (menu ⋮)'),
+                    ),
+                  );
+                }
               case 'delete':
                 await repo.deleteList(list.id);
                 if (context.mounted) {
@@ -251,9 +331,11 @@ class _ListTile extends ConsumerWidget {
                 }
             }
           },
-          itemBuilder: (context) => const [
-            PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
-            PopupMenuItem(value: 'delete', child: Text('Excluir')),
+          itemBuilder: (context) => [
+            const PopupMenuItem(value: 'duplicate', child: Text('Duplicar')),
+            if (isDone)
+              const PopupMenuItem(value: 'archive', child: Text('Arquivar')),
+            const PopupMenuItem(value: 'delete', child: Text('Excluir')),
           ],
         ),
       ),
