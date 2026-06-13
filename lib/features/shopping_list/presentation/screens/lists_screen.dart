@@ -14,6 +14,7 @@ import '../../../../core/push/push_providers.dart';
 import '../../../../core/widget/widget_updater.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../core/widgets/error_view.dart';
 import '../../../auth/presentation/providers.dart';
 import '../../../family/presentation/providers.dart';
 import '../../../inventory/presentation/providers.dart';
@@ -68,10 +69,8 @@ class ListsScreen extends ConsumerWidget {
                   context.push('/history');
                 case 'family':
                   context.push('/family');
-                case 'login':
-                  ref.read(offlineModeProvider.notifier).set(false);
-                case 'logout':
-                  await ref.read(supabaseClientProvider).auth.signOut();
+                case 'account':
+                  context.push('/profile');
                 case 'backup':
                   final path = await BackupService(
                     ref.read(appDatabaseProvider),
@@ -121,12 +120,8 @@ class ListsScreen extends ConsumerWidget {
                   value: 'backup', child: Text('Exportar backup')),
               const PopupMenuItem(
                   value: 'csv', child: Text('Exportar compras (Excel)')),
-              if (session != null)
-                const PopupMenuItem(
-                    value: 'logout', child: Text('Sair da conta'))
-              else
-                const PopupMenuItem(
-                    value: 'login', child: Text('Entrar / criar conta')),
+              const PopupMenuItem(
+                  value: 'account', child: Text('Conta e privacidade')),
             ],
           ),
         ],
@@ -150,14 +145,23 @@ class ListsScreen extends ConsumerWidget {
             child: lists.when(
               loading: () =>
                   const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Erro: $e')),
+              error: (e, _) =>
+                  ErrorView(onRetry: () => ref.invalidate(listsProvider)),
               data: (data) => data.isEmpty
                   ? const _EmptyState()
-                  : ListView.builder(
-                      // Respiro para o último item não ficar sob o botão.
-                      padding: const EdgeInsets.only(bottom: 96),
-                      itemCount: data.length,
-                      itemBuilder: (context, i) => _ListTile(list: data[i]),
+                  : RefreshIndicator(
+                      // Puxar para baixo = sincronizar agora.
+                      onRefresh: () => ref
+                          .read(syncControllerProvider.notifier)
+                          .syncNow(),
+                      child: ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        // Respiro para o último item não ficar sob o botão.
+                        padding: const EdgeInsets.only(bottom: 96),
+                        itemCount: data.length,
+                        itemBuilder: (context, i) =>
+                            _ListTile(list: data[i]),
+                      ),
                     ),
             ),
           ),

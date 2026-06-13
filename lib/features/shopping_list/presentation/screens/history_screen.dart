@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/currency.dart';
+import '../../../../core/widgets/error_view.dart';
 import '../providers.dart';
 
 /// Histórico: compras arquivadas (somente leitura).
@@ -18,7 +19,8 @@ class HistoryScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Histórico de compras')),
       body: archived.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Erro: $e')),
+        error: (e, _) =>
+            ErrorView(onRetry: () => ref.invalidate(archivedListsProvider)),
         data: (lists) => lists.isEmpty
             ? const Center(
                 child: Padding(

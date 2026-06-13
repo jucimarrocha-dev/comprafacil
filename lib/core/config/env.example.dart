@@ -9,4 +9,8 @@ abstract final class Env {
   /// Client ID OAuth tipo "Web" do Google Cloud Console
   /// (ver docs/GOOGLE_LOGIN.md). Vazio = botão Google oculto.
   static const googleWebClientId = '';
+
+  /// DSN do Sentry (crash reporting) — sentry.io, plano grátis.
+  /// Vazio = desativado.
+  static const sentryDsn = '';
 }

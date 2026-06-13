@@ -37,6 +37,9 @@ class BackupService {
       'monthlyBudgets': (await _db.select(_db.monthlyBudgets).get())
           .map((e) => e.toJson())
           .toList(),
+      'reminders': (await _db.select(_db.reminders).get())
+          .map((e) => e.toJson())
+          .toList(),
     };
 
     final dir = await getApplicationDocumentsDirectory();
@@ -44,6 +47,77 @@ class BackupService {
     final file = File('${dir.path}/comprafacil_backup_$stamp.json');
     await file.writeAsString(const JsonEncoder.withIndent('  ').convert(data));
     return file.path;
+  }
+
+  /// Backups disponíveis em Documentos (mais recentes primeiro).
+  Future<List<File>> listBackups() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) {
+          final name = f.uri.pathSegments.last;
+          return name.startsWith('comprafacil_backup_') &&
+              name.endsWith('.json');
+        })
+        .toList()
+      ..sort((a, b) => b.path.compareTo(a.path));
+    return files;
+  }
+
+  /// Restaura um backup JSON: faz upsert de todos os registros
+  /// (não apaga nada que já exista — mescla por id).
+  Future<void> importFromJson(String path) async {
+    final data =
+        jsonDecode(await File(path).readAsString()) as Map<String, dynamic>;
+
+    List<Map<String, dynamic>> rows(String key) =>
+        ((data[key] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+            .toList();
+
+    await _db.transaction(() async {
+      for (final m in rows('categories')) {
+        await _db
+            .into(_db.categories)
+            .insertOnConflictUpdate(Category.fromJson(m));
+      }
+      for (final m in rows('products')) {
+        await _db
+            .into(_db.products)
+            .insertOnConflictUpdate(Product.fromJson(m));
+      }
+      for (final m in rows('shoppingLists')) {
+        await _db
+            .into(_db.shoppingLists)
+            .insertOnConflictUpdate(ShoppingList.fromJson(m));
+      }
+      for (final m in rows('listItems')) {
+        await _db
+            .into(_db.listItems)
+            .insertOnConflictUpdate(ListItem.fromJson(m));
+      }
+      for (final m in rows('inventoryItems')) {
+        await _db
+            .into(_db.inventoryItems)
+            .insertOnConflictUpdate(InventoryItem.fromJson(m));
+      }
+      for (final m in rows('priceRecords')) {
+        await _db
+            .into(_db.priceRecords)
+            .insertOnConflictUpdate(PriceRecord.fromJson(m));
+      }
+      for (final m in rows('monthlyBudgets')) {
+        await _db
+            .into(_db.monthlyBudgets)
+            .insertOnConflictUpdate(MonthlyBudget.fromJson(m));
+      }
+      for (final m in rows('reminders')) {
+        await _db
+            .into(_db.reminders)
+            .insertOnConflictUpdate(Reminder.fromJson(m));
+      }
+    });
   }
 
   /// Exporta o histórico de compras em CSV compatível com Excel pt-BR

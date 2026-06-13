@@ -83,6 +83,17 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  /// Apaga TODOS os dados locais (exclusão de conta) e repõe as
+  /// categorias padrão.
+  Future<void> wipeAllData() async {
+    await transaction(() async {
+      for (final table in allTables) {
+        await customStatement('DELETE FROM ${table.actualTableName}');
+      }
+    });
+    await _seedCategories();
+  }
+
   /// Bancos criados na v1 semearam categorias com UUIDs aleatórios.
   /// Troca para os ids canônicos, atualizando os produtos que as referenciam.
   Future<void> _migrateToCanonicalCategoryIds() async {

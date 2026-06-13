@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/error_view.dart';
 import '../../domain/family_repository.dart';
 import '../providers.dart';
 
@@ -32,7 +33,8 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
       appBar: AppBar(title: const Text('Família & sincronização')),
       body: familyAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Erro: $e')),
+        error: (e, _) =>
+            ErrorView(onRetry: () => ref.invalidate(familyProvider)),
         data: (family) => family == null
             ? _buildSetup(context)
             : _buildFamily(context, family),

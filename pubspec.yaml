@@ -1,7 +1,7 @@
 name: comprafacil
 description: Lista de compras inteligente com controle de gastos.
 publish_to: "none"
-version: 0.1.0
+version: 1.0.0+1
 
 environment:
   sdk: ^3.6.0
@@ -33,6 +33,8 @@ dependencies:
   confetti: ^0.8.0
   home_widget: ^0.7.0
   cupertino_icons: ^1.0.8 # silencia aviso de fonte no build
+  sentry_flutter: ^9.0.0
+  wakelock_plus: ^1.2.0
   flutter_local_notifications: ^19.0.0
   timezone: ^0.10.0
 

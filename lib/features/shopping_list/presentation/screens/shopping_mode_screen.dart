@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
@@ -10,13 +12,34 @@ import '../widgets/price_dialog.dart';
 
 /// Modo Mercado: tela simplificada para usar com o carrinho na mão.
 /// Fonte grande, agrupado por corredor, comprados recolhidos ao final.
-class ShoppingModeScreen extends ConsumerWidget {
+/// A tela fica SEMPRE LIGADA enquanto este modo está aberto.
+class ShoppingModeScreen extends ConsumerStatefulWidget {
   const ShoppingModeScreen({super.key, required this.listId});
 
   final String listId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ShoppingModeScreen> createState() =>
+      _ShoppingModeScreenState();
+}
+
+class _ShoppingModeScreenState extends ConsumerState<ShoppingModeScreen> {
+  String get listId => widget.listId;
+
+  @override
+  void initState() {
+    super.initState();
+    WakelockPlus.enable(); // não deixa a tela apagar no mercado
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final list = ref.watch(listProvider(listId)).value;
     final items =
         ref.watch(listItemsProvider(listId)).value ?? const <ItemWithProduct>[];
@@ -158,6 +181,7 @@ class _BigItemTile extends ConsumerWidget {
       initialQuantity: item.quantity,
     );
     if (result == null) return;
+    HapticFeedback.lightImpact();
     await repo.toggleItem(
       item.id,
       checked: true,

@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/backup/backup_service.dart';
+import '../../../core/legal/legal_texts.dart';
+import '../../auth/presentation/providers.dart';
+import '../../family/presentation/providers.dart';
+import '../../shopping_list/presentation/providers.dart';
+
+/// Conta e privacidade: dados do usuário, família, sair e excluir conta
+/// (exigência da Play Store), além dos textos legais.
+class ProfileScreen extends ConsumerStatefulWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  bool _deleting = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider);
+    final family = ref.watch(familyProvider).value;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Conta e privacidade')),
+      body: ListView(
+        children: [
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                child: Icon(
+                  session != null ? Icons.person : Icons.cloud_off_outlined,
+                ),
+              ),
+              title: Text(session?.user.email ?? 'Usando sem conta'),
+              subtitle: Text(
+                session != null
+                    ? (family != null
+                        ? 'Família: ${family.name}'
+                        : 'Sem família configurada')
+                    : 'Dados apenas neste aparelho',
+              ),
+            ),
+          ),
+          if (session == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FilledButton.icon(
+                onPressed: () =>
+                    ref.read(offlineModeProvider.notifier).set(false),
+                icon: const Icon(Icons.login),
+                label: const Text('Entrar / criar conta'),
+              ),
+            ),
+          if (session != null) ...[
+            ListTile(
+              leading: const Icon(Icons.family_restroom_outlined),
+              title: const Text('Família & sincronização'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/family'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text('Sair da conta'),
+              subtitle: const Text('Os dados locais permanecem no aparelho'),
+              onTap: () async {
+                await ref.read(supabaseClientProvider).auth.signOut();
+                if (context.mounted) context.go('/');
+              },
+            ),
+          ],
+          const Divider(height: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Dados',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_backup_restore),
+            title: const Text('Restaurar backup'),
+            subtitle: const Text('Importa um backup JSON exportado antes'),
+            onTap: _restoreBackup,
+          ),
+          const Divider(height: 32),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'Privacidade',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: const Text(kPrivacyPolicyTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/privacy'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text(kTermsTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/terms'),
+          ),
+          if (session != null) ...[
+            const Divider(height: 32),
+            ListTile(
+              leading: _deleting
+                  ? const SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.delete_forever_outlined,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+              title: Text(
+                'Excluir minha conta',
+                style:
+                    TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              subtitle: const Text(
+                'Apaga sua conta e todos os seus dados. Irreversível.',
+              ),
+              onTap: _deleting ? null : _confirmDelete,
+            ),
+          ],
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _restoreBackup() async {
+    final service = BackupService(ref.read(appDatabaseProvider));
+    final backups = await service.listBackups();
+    if (!mounted) return;
+    if (backups.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nenhum backup encontrado. Exporte um primeiro '
+            '(menu ⋮ → Exportar backup).',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Restaurar qual backup?'),
+        children: [
+          for (final f in backups.take(10))
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, f.path),
+              child: Row(
+                children: [
+                  const Icon(Icons.insert_drive_file_outlined, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(f.uri.pathSegments.last)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (chosen == null || !mounted) return;
+
+    try {
+      await service.importFromJson(chosen);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Backup restaurado! Dados mesclados por id.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Arquivo de backup inválido ou corrompido.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir conta?'),
+        content: const Text(
+          'Isso apaga PERMANENTEMENTE:\n\n'
+          '• Sua conta e acesso\n'
+          '• Listas, estoque, preços e fotos das famílias em que você é '
+          'o único membro\n'
+          '• Seus lembretes e dispositivos\n\n'
+          'Famílias com outros membros continuam existindo para eles. '
+          'Esta ação não pode ser desfeita.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir tudo'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _deleting = true);
+    try {
+      final client = ref.read(supabaseClientProvider);
+      final response = await client.functions.invoke('delete-account');
+      if (response.status != 200) {
+        throw Exception('Falha no servidor (${response.status})');
+      }
+      // Limpa tudo que ficou no aparelho e encerra a sessão.
+      await ref.read(appDatabaseProvider).wipeAllData();
+      await client.auth.signOut();
+      ref.read(offlineModeProvider.notifier).set(false);
+      if (mounted) {
+        context.go('/');
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Conta excluída. Até logo! 👋')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Não foi possível excluir agora. Tente novamente ou contate '
+              'o suporte. ($e)',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+}
+
+/// Tela genérica para textos legais.
+class LegalScreen extends StatelessWidget {
+  const LegalScreen({super.key, required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Text(body, style: const TextStyle(height: 1.5)),
+      ),
+    );
+  }
+}

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -212,6 +213,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       listId,
       storeName: result.$2.isEmpty ? null : result.$2,
     );
+    HapticFeedback.mediumImpact();
     _confetti.play();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -382,6 +384,7 @@ class _ItemTile extends ConsumerWidget {
                   initialQuantity: item.quantity,
                 );
                 if (result == null) return; // cancelou — não marca
+                HapticFeedback.lightImpact();
                 await repo.toggleItem(
                   item.id,
                   checked: true,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
+import '../../../../core/widgets/error_view.dart';
 import '../../../shopping_list/presentation/providers.dart';
 import '../providers.dart';
 import '../widgets/add_stock_sheet.dart';
@@ -23,7 +24,8 @@ class InventoryScreen extends ConsumerWidget {
       ),
       body: inventory.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Erro: $e')),
+        error: (e, _) =>
+            ErrorView(onRetry: () => ref.invalidate(inventoryProvider)),
         data: (items) {
           if (items.isEmpty) {
             return const Center(
