@@ -15,6 +15,7 @@ import '../../features/reports/presentation/screens/report_screen.dart';
 import '../../features/shopping_list/presentation/screens/history_screen.dart';
 import '../../features/shopping_list/presentation/screens/list_detail_screen.dart';
 import '../../features/shopping_list/presentation/screens/shopping_mode_screen.dart';
+import '../../features/support/presentation/support_screen.dart';
 
 /// Router recriado quando login/offline mudam (perda de pilha aceitável
 /// nesses eventos raros).
@@ -74,6 +75,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile',
         builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        builder: (context, state) => const SupportScreen(),
       ),
       GoRoute(
         path: '/privacy',

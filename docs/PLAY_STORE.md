@@ -46,7 +46,8 @@ Saída: `build\app\outputs\bundle\release\app-release.aab`
 2. **Criar app**: Lista Fácil • App • Gratuito • português (BR).
 3. **Configuração do app** (painel obrigatório):
    - Política de privacidade:
-     `https://ycvrrroavefazgyuuwua.supabase.co/storage/v1/object/public/legal/privacy.html`
+     `https://jucimarrocha-dev.github.io/comprafacil-legal/privacy.html`
+     (páginas hospedadas no GitHub Pages — repo público `comprafacil-legal`)
    - Acesso ao app: forneça uma conta de teste (e-mail+senha) para o revisor
    - Classificação de conteúdo: questionário → Livre
    - Público-alvo: 18+ (ou 13+; sem conteúdo infantil)

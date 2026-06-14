@@ -107,6 +107,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/terms'),
           ),
+          const Divider(height: 32),
+          ListTile(
+            leading: Icon(
+              Icons.favorite_outline,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            title: const Text('Ajude o desenvolvedor'),
+            subtitle: const Text('Apoie o app com um PIX — opcional 💚'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/support'),
+          ),
           if (session != null) ...[
             const Divider(height: 32),
             ListTile(
