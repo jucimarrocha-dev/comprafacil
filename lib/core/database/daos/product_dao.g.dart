@@ -7,4 +7,16 @@ mixin _$ProductDaoMixin on DatabaseAccessor<AppDatabase> {
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
   $PriceRecordsTable get priceRecords => attachedDatabase.priceRecords;
+  ProductDaoManager get managers => ProductDaoManager(this);
+}
+
+class ProductDaoManager {
+  final _$ProductDaoMixin _db;
+  ProductDaoManager(this._db);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db.attachedDatabase, _db.products);
+  $$PriceRecordsTableTableManager get priceRecords =>
+      $$PriceRecordsTableTableManager(_db.attachedDatabase, _db.priceRecords);
 }

@@ -16,7 +16,7 @@ class InventoryDao extends DatabaseAccessor<AppDatabase>
       innerJoin(products, products.id.equalsExp(inventoryItems.productId)),
       leftOuterJoin(categories, categories.id.equalsExp(products.categoryId)),
     ])
-      ..where(products.deletedAt.isNull())
+      ..where(products.deletedAt.isNull() & inventoryItems.deletedAt.isNull())
       ..orderBy([
         OrderingTerm.asc(categories.aisleOrder),
         OrderingTerm.asc(products.name),
@@ -35,13 +35,13 @@ class InventoryDao extends DatabaseAccessor<AppDatabase>
         );
   }
 
-  Future<InventoryItem?> byId(String id) =>
-      (select(inventoryItems)..where((t) => t.id.equals(id)))
-          .getSingleOrNull();
+  Future<InventoryItem?> byId(String id) => (select(inventoryItems)
+        ..where((t) => t.id.equals(id) & t.deletedAt.isNull()))
+      .getSingleOrNull();
 
-  Future<InventoryItem?> byProduct(String productId) =>
-      (select(inventoryItems)..where((t) => t.productId.equals(productId)))
-          .getSingleOrNull();
+  Future<InventoryItem?> byProduct(String productId) => (select(inventoryItems)
+        ..where((t) => t.productId.equals(productId) & t.deletedAt.isNull()))
+      .getSingleOrNull();
 
   Future<void> insertItem(InventoryItemsCompanion entry) =>
       into(inventoryItems).insert(entry);
@@ -49,6 +49,17 @@ class InventoryDao extends DatabaseAccessor<AppDatabase>
   Future<void> updateItem(String id, InventoryItemsCompanion changes) =>
       (update(inventoryItems)..where((t) => t.id.equals(id))).write(changes);
 
-  Future<void> deleteItem(String id) =>
-      (delete(inventoryItems)..where((t) => t.id.equals(id))).go();
+  /// Soft delete: marca `deletedAt` + `isDirty` para a exclusão propagar
+  /// pelo sync, em vez de um DELETE físico (que nunca subia e fazia o
+  /// item ressuscitar no próximo pull).
+  Future<void> deleteItem(String id) {
+    final now = DateTime.now();
+    return (update(inventoryItems)..where((t) => t.id.equals(id))).write(
+      InventoryItemsCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+        isDirty: const Value(true),
+      ),
+    );
+  }
 }

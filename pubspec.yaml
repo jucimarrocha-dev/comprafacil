@@ -49,6 +49,16 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.0
   flutter_native_splash: ^2.4.0
 
+# Flutter atualizou sozinho p/ 3.47.1 (Dart 3.13) e o toolchain de codegen
+# pinado (build_runner ^2.4.13 / drift_dev ^2.26.0) resolve para versões
+# velhas demais (source_gen 4.0.0) que quebram com analyzer novo. Força as
+# versões mais recentes, que já suportam a linguagem atual.
+dependency_overrides:
+  build_runner: ^2.7.1
+  drift: ^2.34.0
+  drift_dev: ^2.34.0
+  sqlite3: ^3.0.0
+
 flutter:
   uses-material-design: true
   assets:

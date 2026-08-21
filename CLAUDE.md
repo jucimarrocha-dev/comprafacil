@@ -14,6 +14,8 @@ flutter analyze
 
 Após editar qualquer arquivo em `lib/core/database/`, rode o build_runner novamente.
 
+`pubspec.yaml` tem `dependency_overrides` (build_runner/drift/drift_dev/sqlite3) para acompanhar o Flutter stable mais recente — sem eles o `pub get` resolve um `analyzer` incompatível com o `source_gen` do `drift_dev` antigo e o build_runner quebra. Se atualizar o Flutter e algo parar de gerar, revise essas versões antes de mexer no schema.
+
 ## Stack
 
 - Flutter stable + Material 3 | UI em pt-BR, código em inglês
@@ -35,31 +37,59 @@ Após editar qualquer arquivo em `lib/core/database/`, rode o build_runner novam
 ```text
 lib/
 ├── core/
-│   ├── database/      # tables.dart, app_database.dart, daos/, models.dart
+│   ├── backup/         # export/import JSON
+│   ├── config/         # env.dart (gitignored, chaves) + env.example.dart
+│   ├── database/        # tables.dart, app_database.dart, daos/, models.dart
+│   ├── legal/           # textos de termos/privacidade
+│   ├── notifications/   # flutter_local_notifications (lembretes)
+│   ├── pix/             # gerador de PIX Copia e Cola (tela "ajude o dev")
+│   ├── push/             # Firebase Cloud Messaging (push com app fechado)
 │   ├── router/
+│   ├── sync/             # SyncService: push/pull/realtime com Supabase
 │   ├── theme/
-│   └── utils/         # formatCurrency etc.
+│   ├── utils/            # formatCurrency etc.
+│   ├── widget/           # atualização do widget de tela inicial (home_widget)
+│   └── widgets/          # widgets de UI compartilhados (ex.: error_view)
 ├── features/
-│   └── shopping_list/
-│       ├── domain/    # interfaces de repositório + tipos compostos
-│       ├── data/      # implementações Drift
-│       └── presentation/  # screens/, widgets/, providers.dart
+│   ├── auth/             # login e-mail/senha (Supabase)
+│   ├── budget/
+│   ├── family/           # família com convite + sync (Sprint 3)
+│   ├── home/
+│   ├── inventory/
+│   ├── onboarding/
+│   ├── prices/           # comparador de preços
+│   ├── profile/
+│   ├── reminders/
+│   ├── reports/
+│   ├── scanner/          # leitor de código de barras + Open Food Facts
+│   ├── shopping_list/
+│   │   ├── domain/       # interfaces de repositório + tipos compostos
+│   │   ├── data/         # implementações Drift
+│   │   └── presentation/ # screens/, widgets/, providers.dart
+│   ├── support/          # tela de suporte/ajuda
+│   └── voice/            # comando de voz para adicionar itens
 └── main.dart
 ```
 
-Novas features (inventory, budget, reminders…) seguem o mesmo padrão domain/data/presentation.
+Cada feature segue o mesmo padrão domain/data/presentation (nem toda feature precisa das três camadas — ex.: `onboarding`, `scanner` e `voice` não têm domain/data próprios).
 
 ## Estado atual (Sprint 3 em andamento)
 
-- [x] Supabase: auth e-mail/senha (`/login`), modo offline, família com convite (`/family`)
+- [x] Supabase: auth e-mail/senha (`/login`), modo offline, família com convite (`/family`), remover conta
 - [x] SyncService (`core/sync/`): push isDirty → pull updatedAt (last-write-wins) → realtime; timer 30s; ícone de nuvem na home
 - [x] Schema local v2: categorias com ids canônicos (`kSeedCategories`), isDirty em todas as tabelas sincronizáveis
 - [x] `env.dart` (gitignored) tem as chaves; schema remoto em `supabase/schema.sql`
 - [x] Fotos sincronizam via Storage (upload no push, download no pull)
 - [x] Comparador de preços: mercado ao concluir, histórico na ficha, relatórios por mercado/top produtos/evolução
-- [x] Lembretes (`/reminders`): manuais com notificação agendada + preditivos com toggle (flutter_local_notifications; tabela local, não sincroniza)
+- [x] Lembretes (`/reminders`): manuais com notificação agendada + preditivos com toggle (flutter_local_notifications; tabela local — definições sincronizam via protocolo próprio no `SyncService`, estado de disparo é decidido pelo servidor)
 - [x] Android rodando: desugaring, permissões (POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM), NDK 27, sync PC↔celular validado
 - [x] UI mobile: NavigationBar inferior (Listas/Estoque/Orçamento/Resumo), tema M3 polido, olho na senha
+- [x] Leitor de código de barras (`/scanner`, mobile_scanner) com consulta de preço/produto via Open Food Facts
+- [x] Comando de voz para adicionar itens à lista (`speech_to_text` + `voice_parser.dart`)
+- [x] Push via FCM (`core/push/`) para notificação com o app fechado, em qualquer aparelho
+- [x] Widget de tela inicial (`core/widget/`, home_widget) com a lista ativa
+- [x] Tela "Ajude o desenvolvedor" com PIX Copia e Cola + QR Code (`core/pix/`)
+- [x] Onboarding, perfil e suporte (`features/onboarding`, `features/profile`, `features/support`)
 - [ ] Login Google (requer Google Cloud Console) + teste com 2 contas
 
 ### Sprint 2 (concluído)

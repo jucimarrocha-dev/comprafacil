@@ -2009,6 +2009,12 @@ class $InventoryItemsTable extends InventoryItems
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
       'updated_at', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _isDirtyMeta =
       const VerificationMeta('isDirty');
   @override
@@ -2021,7 +2027,7 @@ class $InventoryItemsTable extends InventoryItems
       defaultValue: const Constant(true));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, productId, quantity, minQuantity, updatedAt, isDirty];
+      [id, productId, quantity, minQuantity, updatedAt, deletedAt, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2059,6 +2065,10 @@ class $InventoryItemsTable extends InventoryItems
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     if (data.containsKey('is_dirty')) {
       context.handle(_isDirtyMeta,
           isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
@@ -2082,6 +2092,8 @@ class $InventoryItemsTable extends InventoryItems
           .read(DriftSqlType.double, data['${effectivePrefix}min_quantity'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
       isDirty: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
     );
@@ -2099,6 +2111,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
   final double quantity;
   final double minQuantity;
   final DateTime updatedAt;
+  final DateTime? deletedAt;
   final bool isDirty;
   const InventoryItem(
       {required this.id,
@@ -2106,6 +2119,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       required this.quantity,
       required this.minQuantity,
       required this.updatedAt,
+      this.deletedAt,
       required this.isDirty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2115,6 +2129,9 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
     map['quantity'] = Variable<double>(quantity);
     map['min_quantity'] = Variable<double>(minQuantity);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
@@ -2126,6 +2143,9 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       quantity: Value(quantity),
       minQuantity: Value(minQuantity),
       updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       isDirty: Value(isDirty),
     );
   }
@@ -2139,6 +2159,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       quantity: serializer.fromJson<double>(json['quantity']),
       minQuantity: serializer.fromJson<double>(json['minQuantity']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
@@ -2151,6 +2172,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       'quantity': serializer.toJson<double>(quantity),
       'minQuantity': serializer.toJson<double>(minQuantity),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
@@ -2161,6 +2183,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
           double? quantity,
           double? minQuantity,
           DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
           bool? isDirty}) =>
       InventoryItem(
         id: id ?? this.id,
@@ -2168,6 +2191,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
         quantity: quantity ?? this.quantity,
         minQuantity: minQuantity ?? this.minQuantity,
         updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
         isDirty: isDirty ?? this.isDirty,
       );
   InventoryItem copyWithCompanion(InventoryItemsCompanion data) {
@@ -2178,6 +2202,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
       minQuantity:
           data.minQuantity.present ? data.minQuantity.value : this.minQuantity,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
@@ -2190,14 +2215,15 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
           ..write('quantity: $quantity, ')
           ..write('minQuantity: $minQuantity, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, productId, quantity, minQuantity, updatedAt, isDirty);
+  int get hashCode => Object.hash(
+      id, productId, quantity, minQuantity, updatedAt, deletedAt, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2207,6 +2233,7 @@ class InventoryItem extends DataClass implements Insertable<InventoryItem> {
           other.quantity == this.quantity &&
           other.minQuantity == this.minQuantity &&
           other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
           other.isDirty == this.isDirty);
 }
 
@@ -2216,6 +2243,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
   final Value<double> quantity;
   final Value<double> minQuantity;
   final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
   final Value<bool> isDirty;
   final Value<int> rowid;
   const InventoryItemsCompanion({
@@ -2224,6 +2252,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
     this.quantity = const Value.absent(),
     this.minQuantity = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2233,6 +2262,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
     this.quantity = const Value.absent(),
     this.minQuantity = const Value.absent(),
     required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
@@ -2244,6 +2274,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
     Expression<double>? quantity,
     Expression<double>? minQuantity,
     Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
     Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
@@ -2253,6 +2284,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
       if (quantity != null) 'quantity': quantity,
       if (minQuantity != null) 'min_quantity': minQuantity,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2264,6 +2296,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
       Value<double>? quantity,
       Value<double>? minQuantity,
       Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
       Value<bool>? isDirty,
       Value<int>? rowid}) {
     return InventoryItemsCompanion(
@@ -2272,6 +2305,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
       quantity: quantity ?? this.quantity,
       minQuantity: minQuantity ?? this.minQuantity,
       updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
@@ -2295,6 +2329,9 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
     }
@@ -2312,6 +2349,7 @@ class InventoryItemsCompanion extends UpdateCompanion<InventoryItem> {
           ..write('quantity: $quantity, ')
           ..write('minQuantity: $minQuantity, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3430,8 +3468,7 @@ final class $$CategoriesTableReferences
   static MultiTypedResultKey<$ProductsTable, List<Product>> _productsRefsTable(
           _$AppDatabase db) =>
       MultiTypedResultKey.fromTable(db.products,
-          aliasName:
-              $_aliasNameGenerator(db.categories.id, db.products.categoryId));
+          aliasName: 'categories__id__products__category_id');
 
   $$ProductsTableProcessedTableManager get productsRefs {
     final manager = $$ProductsTableTableManager($_db, $_db.products)
@@ -3682,8 +3719,7 @@ final class $$ProductsTableReferences
   $$ProductsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $CategoriesTable _categoryIdTable(_$AppDatabase db) =>
-      db.categories.createAlias(
-          $_aliasNameGenerator(db.products.categoryId, db.categories.id));
+      db.categories.createAlias('products__category_id__categories__id');
 
   $$CategoriesTableProcessedTableManager get categoryId {
     final $_column = $_itemColumn<String>('category_id')!;
@@ -3699,8 +3735,7 @@ final class $$ProductsTableReferences
   static MultiTypedResultKey<$ListItemsTable, List<ListItem>>
       _listItemsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.listItems,
-              aliasName:
-                  $_aliasNameGenerator(db.products.id, db.listItems.productId));
+              aliasName: 'products__id__list_items__product_id');
 
   $$ListItemsTableProcessedTableManager get listItemsRefs {
     final manager = $$ListItemsTableTableManager($_db, $_db.listItems)
@@ -3714,8 +3749,7 @@ final class $$ProductsTableReferences
   static MultiTypedResultKey<$InventoryItemsTable, List<InventoryItem>>
       _inventoryItemsRefsTable(_$AppDatabase db) =>
           MultiTypedResultKey.fromTable(db.inventoryItems,
-              aliasName: $_aliasNameGenerator(
-                  db.products.id, db.inventoryItems.productId));
+              aliasName: 'products__id__inventory_items__product_id');
 
   $$InventoryItemsTableProcessedTableManager get inventoryItemsRefs {
     final manager = $$InventoryItemsTableTableManager($_db, $_db.inventoryItems)
@@ -3727,10 +3761,9 @@ final class $$ProductsTableReferences
   }
 
   static MultiTypedResultKey<$PriceRecordsTable, List<PriceRecord>>
-      _priceRecordsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-          db.priceRecords,
-          aliasName:
-              $_aliasNameGenerator(db.products.id, db.priceRecords.productId));
+      _priceRecordsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.priceRecords,
+              aliasName: 'products__id__price_records__product_id');
 
   $$PriceRecordsTableProcessedTableManager get priceRecordsRefs {
     final manager = $$PriceRecordsTableTableManager($_db, $_db.priceRecords)
@@ -4284,10 +4317,9 @@ final class $$ShoppingListsTableReferences
       super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$ListItemsTable, List<ListItem>>
-      _listItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-          db.listItems,
-          aliasName:
-              $_aliasNameGenerator(db.shoppingLists.id, db.listItems.listId));
+      _listItemsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.listItems,
+              aliasName: 'shopping_lists__id__list_items__list_id');
 
   $$ListItemsTableProcessedTableManager get listItemsRefs {
     final manager = $$ListItemsTableTableManager($_db, $_db.listItems)
@@ -4618,8 +4650,7 @@ final class $$ListItemsTableReferences
   $$ListItemsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ShoppingListsTable _listIdTable(_$AppDatabase db) =>
-      db.shoppingLists.createAlias(
-          $_aliasNameGenerator(db.listItems.listId, db.shoppingLists.id));
+      db.shoppingLists.createAlias('list_items__list_id__shopping_lists__id');
 
   $$ShoppingListsTableProcessedTableManager get listId {
     final $_column = $_itemColumn<String>('list_id')!;
@@ -4633,8 +4664,7 @@ final class $$ListItemsTableReferences
   }
 
   static $ProductsTable _productIdTable(_$AppDatabase db) =>
-      db.products.createAlias(
-          $_aliasNameGenerator(db.listItems.productId, db.products.id));
+      db.products.createAlias('list_items__product_id__products__id');
 
   $$ProductsTableProcessedTableManager get productId {
     final $_column = $_itemColumn<String>('product_id')!;
@@ -5043,6 +5073,7 @@ typedef $$InventoryItemsTableCreateCompanionBuilder = InventoryItemsCompanion
   Value<double> quantity,
   Value<double> minQuantity,
   required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5053,6 +5084,7 @@ typedef $$InventoryItemsTableUpdateCompanionBuilder = InventoryItemsCompanion
   Value<double> quantity,
   Value<double> minQuantity,
   Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5063,8 +5095,7 @@ final class $$InventoryItemsTableReferences
       super.$_db, super.$_table, super.$_typedResult);
 
   static $ProductsTable _productIdTable(_$AppDatabase db) =>
-      db.products.createAlias(
-          $_aliasNameGenerator(db.inventoryItems.productId, db.products.id));
+      db.products.createAlias('inventory_items__product_id__products__id');
 
   $$ProductsTableProcessedTableManager get productId {
     final $_column = $_itemColumn<String>('product_id')!;
@@ -5098,6 +5129,9 @@ class $$InventoryItemsTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnFilters(column));
@@ -5144,6 +5178,9 @@ class $$InventoryItemsTableOrderingComposer
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnOrderings(column));
 
@@ -5188,6 +5225,9 @@ class $$InventoryItemsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
@@ -5242,6 +5282,7 @@ class $$InventoryItemsTableTableManager extends RootTableManager<
             Value<double> quantity = const Value.absent(),
             Value<double> minQuantity = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5251,6 +5292,7 @@ class $$InventoryItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             minQuantity: minQuantity,
             updatedAt: updatedAt,
+            deletedAt: deletedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5260,6 +5302,7 @@ class $$InventoryItemsTableTableManager extends RootTableManager<
             Value<double> quantity = const Value.absent(),
             Value<double> minQuantity = const Value.absent(),
             required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5269,6 +5312,7 @@ class $$InventoryItemsTableTableManager extends RootTableManager<
             quantity: quantity,
             minQuantity: minQuantity,
             updatedAt: updatedAt,
+            deletedAt: deletedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5354,8 +5398,7 @@ final class $$PriceRecordsTableReferences
   $$PriceRecordsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $ProductsTable _productIdTable(_$AppDatabase db) =>
-      db.products.createAlias(
-          $_aliasNameGenerator(db.priceRecords.productId, db.products.id));
+      db.products.createAlias('price_records__product_id__products__id');
 
   $$ProductsTableProcessedTableManager get productId {
     final $_column = $_itemColumn<String>('product_id')!;

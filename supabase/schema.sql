@@ -83,7 +83,8 @@ create table public.inventory_items (
   product_id   uuid not null,
   quantity     numeric not null default 0,
   min_quantity numeric not null default 1,
-  updated_at   timestamptz not null
+  updated_at   timestamptz not null,
+  deleted_at   timestamptz
 );
 
 create table public.price_records (
@@ -224,3 +225,12 @@ create policy "family members upload photos" on storage.objects
     bucket_id = 'product-photos'
     and (storage.foldername(name))[1]::uuid in (select public.my_family_ids())
   );
+
+-- ---------- Migrações incrementais ----------
+-- Se o projeto Supabase já existia antes desta linha, rode só o bloco
+-- abaixo no SQL Editor (o `create table` acima vai falhar por já existir,
+-- mas isso é esperado — é só para instalações novas).
+
+-- Estoque agora usa soft delete (deleted_at) em vez de excluir a linha,
+-- para a exclusão propagar corretamente pelo sync (last-write-wins).
+alter table public.inventory_items add column if not exists deleted_at timestamptz;

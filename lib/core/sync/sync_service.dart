@@ -312,6 +312,7 @@ class SyncService {
         'quantity': i.quantity,
         'min_quantity': i.minQuantity,
         'updated_at': i.updatedAt.toUtc().toIso8601String(),
+        'deleted_at': i.deletedAt?.toUtc().toIso8601String(),
       };
 
   // ===================== PULL =====================
@@ -517,6 +518,7 @@ class SyncService {
             quantity: Value(_numOrNull(r['quantity']) ?? 0),
             minQuantity: Value(_numOrNull(r['min_quantity']) ?? 1),
             updatedAt: Value(remoteUpdated),
+            deletedAt: Value(_dt(r['deleted_at'])),
             isDirty: const Value(false),
           ),
         );

@@ -115,6 +115,7 @@ class InventoryItems extends Table {
   RealColumn get quantity => real().withDefault(const Constant(0))();
   RealColumn get minQuantity => real().withDefault(const Constant(1))();
   DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
@@ -135,8 +136,10 @@ class PriceRecords extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Lembretes manuais de compra (locais ao dispositivo — não sincronizam,
-/// pois as notificações são por aparelho).
+/// Lembretes manuais de compra. Sincronizam as DEFINIÇÕES (título, data,
+/// repetição, enabled) via protocolo próprio em SyncService — o servidor
+/// é quem decide o estado de disparo (cron desativa únicos e avança
+/// recorrentes); ver comentário em `_push` sobre a regra de last-write-wins.
 @DataClassName('Reminder')
 class Reminders extends Table {
   TextColumn get id => text()();

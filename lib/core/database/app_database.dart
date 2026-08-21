@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +62,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             // v6: updatedAt nos lembretes (resolução de conflito com o push).
             await m.addColumn(reminders, reminders.updatedAt);
+          }
+          if (from < 7) {
+            // v7: soft delete no estoque (antes era DELETE físico e a
+            // exclusão nunca propagava pelo sync).
+            await m.addColumn(inventoryItems, inventoryItems.deletedAt);
           }
         },
       );

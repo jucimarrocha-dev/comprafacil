@@ -9,4 +9,20 @@ mixin _$ShoppingListDaoMixin on DatabaseAccessor<AppDatabase> {
   $ProductsTable get products => attachedDatabase.products;
   $ListItemsTable get listItems => attachedDatabase.listItems;
   $PriceRecordsTable get priceRecords => attachedDatabase.priceRecords;
+  ShoppingListDaoManager get managers => ShoppingListDaoManager(this);
+}
+
+class ShoppingListDaoManager {
+  final _$ShoppingListDaoMixin _db;
+  ShoppingListDaoManager(this._db);
+  $$ShoppingListsTableTableManager get shoppingLists =>
+      $$ShoppingListsTableTableManager(_db.attachedDatabase, _db.shoppingLists);
+  $$CategoriesTableTableManager get categories =>
+      $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db.attachedDatabase, _db.products);
+  $$ListItemsTableTableManager get listItems =>
+      $$ListItemsTableTableManager(_db.attachedDatabase, _db.listItems);
+  $$PriceRecordsTableTableManager get priceRecords =>
+      $$PriceRecordsTableTableManager(_db.attachedDatabase, _db.priceRecords);
 }
