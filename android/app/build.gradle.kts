@@ -20,7 +20,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.jucimar.comprafacil"
     compileSdk = 36 // exigido pelo mobile_scanner
-    ndkVersion = "27.0.12077973"
+    ndkVersion = "28.2.13676358" // exigido por jni/speech_to_text (compatível com versões antigas)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -29,16 +29,15 @@ android {
         isCoreLibraryDesugaringEnabled = true
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.jucimar.comprafacil"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23 // exigido pelo camera-core (Android 6+, cobre ~99% dos aparelhos)
+        // 23 de propósito: o padrão do Flutter (flutter.minSdkVersion) é 24 e
+        // derrubaria o Android 6. O camera-core exige 23+; ficamos no mínimo
+        // dele para cobrir ~99% dos aparelhos. Gradle avisa abaixo de 24 — ok.
+        minSdk = 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -63,6 +62,12 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
     }
 }
 
