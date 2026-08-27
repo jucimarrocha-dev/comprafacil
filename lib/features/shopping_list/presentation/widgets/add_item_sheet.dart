@@ -130,6 +130,12 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<String?>(
+                  // NÃO migrar para `initialValue` apesar do aviso de
+                  // deprecação: _categoryId muda por fora do dropdown
+                  // (autocomplete, categoria nova, código de barras) e o
+                  // FormFieldState não relê initialValue no didUpdateWidget
+                  // — a categoria pré-preenchida pararia de aparecer.
+                  // ignore: deprecated_member_use
                   value: _categoryId,
                   decoration: const InputDecoration(labelText: 'Categoria'),
                   // Lista longa: altura limitada com rolagem interna,

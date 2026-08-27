@@ -34,6 +34,41 @@ void main() {
     expect(await repo.watchReminders().first, isEmpty);
   });
 
+  test('excluir lembrete é soft delete e vira tombstone para o sync',
+      () async {
+    await repo.addReminder(
+      title: 'Filtro de água',
+      firstDate: DateTime.now().add(const Duration(days: 3)),
+    );
+    final created = (await repo.watchReminders().first).single;
+
+    await repo.deleteReminder(created.id);
+
+    // Some da UI...
+    expect(await repo.watchReminders().first, isEmpty);
+    // ...e do agendamento de notificação.
+    expect(await db.reminderDao.getAll(), isEmpty);
+
+    // Mas continua no banco como tombstone, senão a exclusão não sobe e
+    // o lembrete volta no próximo pull.
+    final withDeleted = await db.reminderDao.getAllIncludingDeleted();
+    expect(withDeleted.single.id, created.id);
+    expect(withDeleted.single.deletedAt, isNotNull);
+    expect(withDeleted.single.updatedAt, isNotNull);
+  });
+
+  test('lembrete excluído não é reagendado pelo advanceOverdue', () async {
+    await repo.addReminder(
+      title: 'Vencido',
+      firstDate: DateTime.now().subtract(const Duration(days: 5)),
+      repeatDays: 7,
+    );
+    final created = (await repo.watchReminders().first).single;
+    await repo.deleteReminder(created.id);
+
+    expect(await repo.advanceOverdueAndGetAll(), isEmpty);
+  });
+
   test('advanceOverdue avança recorrentes vencidos para o futuro', () async {
     final now = DateTime.now();
     await repo.addReminder(

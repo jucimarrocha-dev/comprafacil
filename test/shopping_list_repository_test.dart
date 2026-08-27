@@ -23,6 +23,22 @@ void main() {
     expect(categories.any((c) => c.id == kOtherCategoryId), isTrue);
   });
 
+  test('PriceRecord carimba updatedAt separado da data da compra', () async {
+    final listId = await repo.createList(name: 'Mercado');
+    await repo.addItem(listId: listId, productName: 'Açúcar');
+    final entry = (await repo.watchItems(listId).first).single;
+    await repo.toggleItem(entry.item.id, checked: true, unitPrice: 5);
+    await repo.completeList(listId, storeName: 'Atacadão');
+
+    final record = (await db.select(db.priceRecords).get()).single;
+    expect(
+      record.updatedAt,
+      isNotNull,
+      reason: 'o cursor do pull usa updatedAt; sem ele o registro não desce '
+          'para os outros aparelhos',
+    );
+  });
+
   test('cria lista e reutiliza produto pelo nome (case-insensitive)',
       () async {
     final listA = await repo.createList(name: 'Mercado', budget: 100);

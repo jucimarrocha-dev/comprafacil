@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 import '../models.dart';
-import '../tables.dart';
 
 part 'reminder_dao.g.dart';
 
@@ -12,10 +11,17 @@ class ReminderDao extends DatabaseAccessor<AppDatabase>
   ReminderDao(super.db);
 
   Stream<List<Reminder>> watchReminders() => (select(reminders)
+        ..where((t) => t.deletedAt.isNull())
         ..orderBy([(t) => OrderingTerm.asc(t.nextDate)]))
       .watch();
 
-  Future<List<Reminder>> getAll() => select(reminders).get();
+  /// Lembretes vivos — é o que a UI mostra e o que agenda notificação.
+  Future<List<Reminder>> getAll() =>
+      (select(reminders)..where((t) => t.deletedAt.isNull())).get();
+
+  /// Inclui os excluídos (tombstones). Só o sync usa: a exclusão precisa
+  /// subir para o servidor, senão volta no próximo pull.
+  Future<List<Reminder>> getAllIncludingDeleted() => select(reminders).get();
 
   Future<void> upsertReminder(RemindersCompanion entry) =>
       into(reminders).insertOnConflictUpdate(entry);
@@ -23,8 +29,16 @@ class ReminderDao extends DatabaseAccessor<AppDatabase>
   Future<void> updateReminder(String id, RemindersCompanion changes) =>
       (update(reminders)..where((t) => t.id.equals(id))).write(changes);
 
-  Future<void> deleteReminder(String id) =>
-      (delete(reminders)..where((t) => t.id.equals(id))).go();
+  /// Soft delete: marca o tombstone para a exclusão propagar pelo sync.
+  Future<void> deleteReminder(String id) {
+    final now = DateTime.now();
+    return (update(reminders)..where((t) => t.id.equals(id))).write(
+      RemindersCompanion(
+        deletedAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
 
   /// Sugestões preditivas: produtos comprados 3+ vezes cuja frequência média
   /// indica que está na hora de comprar de novo.

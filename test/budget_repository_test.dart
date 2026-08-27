@@ -1,6 +1,7 @@
 import 'package:comprafacil/core/database/app_database.dart';
 import 'package:comprafacil/features/budget/data/drift_budget_repository.dart';
 import 'package:comprafacil/features/shopping_list/data/drift_repositories.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/test_db.dart';
@@ -26,6 +27,36 @@ void main() {
     await budgetRepo.setLimit(2026, 6, 1200);
     budget = await budgetRepo.watchBudget(2026, 6).first;
     expect(budget!.limitValue, 1200);
+  });
+
+  test('setLimit carimba updatedAt (necessário para o sync desempatar)',
+      () async {
+    await budgetRepo.setLimit(2026, 7, 800);
+    final criado = await budgetRepo.watchBudget(2026, 7).first;
+    expect(
+      criado!.updatedAt,
+      isNotNull,
+      reason: 'sem updatedAt o pull sobrescreve o valor local sem critério',
+    );
+    expect(criado.isDirty, isTrue);
+
+    // O banco persiste datas com precisão de segundos, então envelhecemos
+    // o registro à mão em vez de dormir 1s no teste.
+    final ontem = DateTime.now().subtract(const Duration(days: 1));
+    await db.budgetDao.updateBudget(
+      criado.id,
+      MonthlyBudgetsCompanion(updatedAt: Value(ontem)),
+    );
+
+    await budgetRepo.setLimit(2026, 7, 900);
+    final alterado = await budgetRepo.watchBudget(2026, 7).first;
+    expect(alterado!.limitValue, 900);
+    expect(
+      alterado.updatedAt!.isAfter(ontem),
+      isTrue,
+      reason: 'editar o limite precisa avançar o carimbo, senão a alteração '
+          'perde o desempate contra o servidor',
+    );
   });
 
   test('gasto do mês soma apenas compras concluídas', () async {

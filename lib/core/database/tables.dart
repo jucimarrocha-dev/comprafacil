@@ -129,7 +129,15 @@ class PriceRecords extends Table {
   TextColumn get productId => text().references(Products, #id)();
   RealColumn get price => real()();
   TextColumn get storeName => text().nullable()();
+
+  /// Data DA COMPRA (dado de negócio, pode ser retroativa).
   DateTimeColumn get date => dateTime()();
+
+  /// Quando o registro foi criado/alterado — cursor do sync.
+  /// Separado de [date] de propósito: usar a data da compra como cursor
+  /// fazia lançamento retroativo nunca descer nos outros aparelhos.
+  /// Null = registro anterior ao schema v8 (perde para o servidor).
+  DateTimeColumn get updatedAt => dateTime().nullable()();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
@@ -157,6 +165,11 @@ class Reminders extends Table {
   /// app edita). Null = registro antigo (perde para o servidor).
   DateTimeColumn get updatedAt => dateTime().nullable()();
 
+  /// Soft delete: a exclusão precisa viajar como tombstone. Antes o sync
+  /// apagava do servidor tudo que não estivesse no banco local — o que
+  /// zerava os lembretes de quem tinha acabado de reinstalar o app.
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -168,6 +181,11 @@ class MonthlyBudgets extends Table {
   IntColumn get year => integer()();
   IntColumn get month => integer()();
   RealColumn get limitValue => real()();
+
+  /// Necessário para o last-write-wins: sem isto o pull sobrescrevia o
+  /// valor local incondicionalmente e ainda limpava o isDirty.
+  /// Null = registro anterior ao schema v8 (perde para o servidor).
+  DateTimeColumn get updatedAt => dateTime().nullable()();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override

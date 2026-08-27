@@ -35,7 +35,16 @@ class NotificationService {
       await android?.requestNotificationsPermission();
       // Alarmes exatos (Android 12+) — sem isso o sistema pode atrasar
       // ou descartar lembretes agendados.
-      await android?.requestExactAlarmsPermission();
+      //
+      // Só pede se ainda não temos: requestExactAlarmsPermission() abre a
+      // tela de Configurações do sistema, e em imagens que não têm essa
+      // tela (emulador AOSP, ROMs enxutas) o plugin responde duas vezes ao
+      // MethodChannel e DERRUBA o app com "Reply already submitted" — um
+      // crash em Java que nenhum try/catch do Dart intercepta.
+      if (android != null &&
+          !(await android.canScheduleExactNotifications() ?? false)) {
+        await android.requestExactAlarmsPermission();
+      }
       _ready = true;
       lastError = null;
     } catch (e) {

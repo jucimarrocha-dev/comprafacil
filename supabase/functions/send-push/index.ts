@@ -81,6 +81,7 @@ Deno.serve(async (req) => {
       .from('reminders')
       .select('*')
       .eq('enabled', true)
+      .is('deleted_at', null) // tombstone: excluído no app não dispara
       .lte('next_date', now);
 
     for (const r of due ?? []) {

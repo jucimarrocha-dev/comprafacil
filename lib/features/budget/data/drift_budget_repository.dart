@@ -39,11 +39,13 @@ class DriftBudgetRepository implements BudgetRepository {
   @override
   Future<void> setLimit(int year, int month, double limit) async {
     final existing = await _db.budgetDao.getBudget(year, month);
+    final now = DateTime.now();
     if (existing != null) {
       await _db.budgetDao.updateBudget(
         existing.id,
         MonthlyBudgetsCompanion(
           limitValue: Value(limit),
+          updatedAt: Value(now),
           isDirty: const Value(true),
         ),
       );
@@ -54,6 +56,7 @@ class DriftBudgetRepository implements BudgetRepository {
           year: year,
           month: month,
           limitValue: limit,
+          updatedAt: Value(now),
         ),
       );
     }

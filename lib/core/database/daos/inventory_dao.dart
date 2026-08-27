@@ -2,7 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../app_database.dart';
 import '../models.dart';
-import '../tables.dart';
 
 part 'inventory_dao.g.dart';
 

@@ -124,6 +124,7 @@ class DriftShoppingListRepository implements ShoppingListRepository {
                     : null,
               ),
               date: now,
+              updatedAt: Value(now),
             ),
           );
         }

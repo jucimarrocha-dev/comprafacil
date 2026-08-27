@@ -93,7 +93,11 @@ create table public.price_records (
   product_id uuid not null,
   price      numeric not null,
   store_name text,
-  date       timestamptz not null
+  -- date = data DA COMPRA (pode ser retroativa).
+  -- updated_at = cursor do sync. São coisas diferentes: usar `date` como
+  -- cursor fazia lançamento retroativo nunca descer nos outros aparelhos.
+  date       timestamptz not null,
+  updated_at timestamptz not null default now()
 );
 
 create table public.monthly_budgets (
@@ -101,7 +105,8 @@ create table public.monthly_budgets (
   family_id   uuid not null references public.families (id) on delete cascade,
   year        int not null,
   month       int not null,
-  limit_value numeric not null
+  limit_value numeric not null,
+  updated_at  timestamptz not null default now()
 );
 
 -- Índices para o pull incremental (where updated_at > last_sync)
@@ -109,6 +114,7 @@ create index on public.products (family_id, updated_at);
 create index on public.shopping_lists (family_id, updated_at);
 create index on public.list_items (family_id, updated_at);
 create index on public.inventory_items (family_id, updated_at);
+create index on public.price_records (family_id, updated_at);
 create index on public.list_items (list_id);
 
 -- ---------- Row Level Security ----------

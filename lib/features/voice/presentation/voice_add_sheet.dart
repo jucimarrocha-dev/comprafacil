@@ -68,12 +68,14 @@ class _VoiceAddSheetState extends ConsumerState<VoiceAddSheet> {
     }
     setState(() => _listening = true);
     await _speech.listen(
-      localeId: 'pt_BR',
       onResult: (result) {
         if (mounted) {
           setState(() => _transcript = result.recognizedWords);
         }
       },
+      // partialResults fica true (padrão): a transcrição aparece enquanto
+      // a pessoa fala.
+      listenOptions: SpeechListenOptions(localeId: 'pt_BR'),
     );
   }
 

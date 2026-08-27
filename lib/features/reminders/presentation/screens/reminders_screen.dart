@@ -135,7 +135,7 @@ class RemindersScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<int?>(
-                  value: repeatDays,
+                  initialValue: repeatDays,
                   decoration: const InputDecoration(labelText: 'Repetir'),
                   items: const [
                     DropdownMenuItem(value: null, child: Text('Uma vez')),

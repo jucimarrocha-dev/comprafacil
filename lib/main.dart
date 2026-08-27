@@ -13,7 +13,9 @@ Future<void> main() async {
 
   await Supabase.initialize(
     url: Env.supabaseUrl,
-    anonKey: Env.supabaseAnonKey,
+    // Mesma chave de antes (o campo em Env segue com o nome antigo para
+    // não quebrar os env.dart locais, que são gitignored).
+    publishableKey: Env.supabaseAnonKey,
   );
   final prefs = await SharedPreferences.getInstance();
 

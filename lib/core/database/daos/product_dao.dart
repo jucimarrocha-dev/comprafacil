@@ -3,7 +3,6 @@ import 'package:uuid/uuid.dart';
 
 import '../app_database.dart';
 import '../models.dart';
-import '../tables.dart';
 
 part 'product_dao.g.dart';
 
@@ -70,7 +69,7 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
     String? brand,
   }) async {
     if (barcode != null) {
-      final byCode = await this.byBarcode(barcode);
+      final byCode = await byBarcode(barcode);
       if (byCode != null) return byCode;
     }
 

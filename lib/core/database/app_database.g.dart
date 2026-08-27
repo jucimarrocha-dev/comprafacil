@@ -2393,6 +2393,12 @@ class $PriceRecordsTable extends PriceRecords
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
       'date', aliasedName, false,
       type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _isDirtyMeta =
       const VerificationMeta('isDirty');
   @override
@@ -2405,7 +2411,7 @@ class $PriceRecordsTable extends PriceRecords
       defaultValue: const Constant(true));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, productId, price, storeName, date, isDirty];
+      [id, productId, price, storeName, date, updatedAt, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2443,6 +2449,10 @@ class $PriceRecordsTable extends PriceRecords
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     if (data.containsKey('is_dirty')) {
       context.handle(_isDirtyMeta,
           isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
@@ -2466,6 +2476,8 @@ class $PriceRecordsTable extends PriceRecords
           .read(DriftSqlType.string, data['${effectivePrefix}store_name']),
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
       isDirty: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
     );
@@ -2482,7 +2494,15 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
   final String productId;
   final double price;
   final String? storeName;
+
+  /// Data DA COMPRA (dado de negócio, pode ser retroativa).
   final DateTime date;
+
+  /// Quando o registro foi criado/alterado — cursor do sync.
+  /// Separado de [date] de propósito: usar a data da compra como cursor
+  /// fazia lançamento retroativo nunca descer nos outros aparelhos.
+  /// Null = registro anterior ao schema v8 (perde para o servidor).
+  final DateTime? updatedAt;
   final bool isDirty;
   const PriceRecord(
       {required this.id,
@@ -2490,6 +2510,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       required this.price,
       this.storeName,
       required this.date,
+      this.updatedAt,
       required this.isDirty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2501,6 +2522,9 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       map['store_name'] = Variable<String>(storeName);
     }
     map['date'] = Variable<DateTime>(date);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
@@ -2514,6 +2538,9 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           ? const Value.absent()
           : Value(storeName),
       date: Value(date),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
       isDirty: Value(isDirty),
     );
   }
@@ -2527,6 +2554,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       price: serializer.fromJson<double>(json['price']),
       storeName: serializer.fromJson<String?>(json['storeName']),
       date: serializer.fromJson<DateTime>(json['date']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
@@ -2539,6 +2567,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       'price': serializer.toJson<double>(price),
       'storeName': serializer.toJson<String?>(storeName),
       'date': serializer.toJson<DateTime>(date),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
@@ -2549,6 +2578,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           double? price,
           Value<String?> storeName = const Value.absent(),
           DateTime? date,
+          Value<DateTime?> updatedAt = const Value.absent(),
           bool? isDirty}) =>
       PriceRecord(
         id: id ?? this.id,
@@ -2556,6 +2586,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
         price: price ?? this.price,
         storeName: storeName.present ? storeName.value : this.storeName,
         date: date ?? this.date,
+        updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
         isDirty: isDirty ?? this.isDirty,
       );
   PriceRecord copyWithCompanion(PriceRecordsCompanion data) {
@@ -2565,6 +2596,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       price: data.price.present ? data.price.value : this.price,
       storeName: data.storeName.present ? data.storeName.value : this.storeName,
       date: data.date.present ? data.date.value : this.date,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
@@ -2577,6 +2609,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
           ..write('date: $date, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
@@ -2584,7 +2617,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
 
   @override
   int get hashCode =>
-      Object.hash(id, productId, price, storeName, date, isDirty);
+      Object.hash(id, productId, price, storeName, date, updatedAt, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2594,6 +2627,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           other.price == this.price &&
           other.storeName == this.storeName &&
           other.date == this.date &&
+          other.updatedAt == this.updatedAt &&
           other.isDirty == this.isDirty);
 }
 
@@ -2603,6 +2637,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
   final Value<double> price;
   final Value<String?> storeName;
   final Value<DateTime> date;
+  final Value<DateTime?> updatedAt;
   final Value<bool> isDirty;
   final Value<int> rowid;
   const PriceRecordsCompanion({
@@ -2611,6 +2646,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     this.price = const Value.absent(),
     this.storeName = const Value.absent(),
     this.date = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2620,6 +2656,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     required double price,
     this.storeName = const Value.absent(),
     required DateTime date,
+    this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
@@ -2632,6 +2669,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     Expression<double>? price,
     Expression<String>? storeName,
     Expression<DateTime>? date,
+    Expression<DateTime>? updatedAt,
     Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
@@ -2641,6 +2679,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       if (price != null) 'price': price,
       if (storeName != null) 'store_name': storeName,
       if (date != null) 'date': date,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2652,6 +2691,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       Value<double>? price,
       Value<String?>? storeName,
       Value<DateTime>? date,
+      Value<DateTime?>? updatedAt,
       Value<bool>? isDirty,
       Value<int>? rowid}) {
     return PriceRecordsCompanion(
@@ -2660,6 +2700,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       price: price ?? this.price,
       storeName: storeName ?? this.storeName,
       date: date ?? this.date,
+      updatedAt: updatedAt ?? this.updatedAt,
       isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
@@ -2683,6 +2724,9 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
     }
@@ -2700,6 +2744,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
           ..write('date: $date, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2734,6 +2779,12 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
   late final GeneratedColumn<double> limitValue = GeneratedColumn<double>(
       'limit_value', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _isDirtyMeta =
       const VerificationMeta('isDirty');
   @override
@@ -2745,7 +2796,8 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
           GeneratedColumn.constraintIsAlways('CHECK ("is_dirty" IN (0, 1))'),
       defaultValue: const Constant(true));
   @override
-  List<GeneratedColumn> get $columns => [id, year, month, limitValue, isDirty];
+  List<GeneratedColumn> get $columns =>
+      [id, year, month, limitValue, updatedAt, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2781,6 +2833,10 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
     } else if (isInserting) {
       context.missing(_limitValueMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     if (data.containsKey('is_dirty')) {
       context.handle(_isDirtyMeta,
           isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
@@ -2802,6 +2858,8 @@ class $MonthlyBudgetsTable extends MonthlyBudgets
           .read(DriftSqlType.int, data['${effectivePrefix}month'])!,
       limitValue: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}limit_value'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
       isDirty: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
     );
@@ -2818,12 +2876,18 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
   final int year;
   final int month;
   final double limitValue;
+
+  /// Necessário para o last-write-wins: sem isto o pull sobrescrevia o
+  /// valor local incondicionalmente e ainda limpava o isDirty.
+  /// Null = registro anterior ao schema v8 (perde para o servidor).
+  final DateTime? updatedAt;
   final bool isDirty;
   const MonthlyBudget(
       {required this.id,
       required this.year,
       required this.month,
       required this.limitValue,
+      this.updatedAt,
       required this.isDirty});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2832,6 +2896,9 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
     map['year'] = Variable<int>(year);
     map['month'] = Variable<int>(month);
     map['limit_value'] = Variable<double>(limitValue);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
     map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
@@ -2842,6 +2909,9 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       year: Value(year),
       month: Value(month),
       limitValue: Value(limitValue),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
       isDirty: Value(isDirty),
     );
   }
@@ -2854,6 +2924,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       year: serializer.fromJson<int>(json['year']),
       month: serializer.fromJson<int>(json['month']),
       limitValue: serializer.fromJson<double>(json['limitValue']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
@@ -2865,6 +2936,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       'year': serializer.toJson<int>(year),
       'month': serializer.toJson<int>(month),
       'limitValue': serializer.toJson<double>(limitValue),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
@@ -2874,12 +2946,14 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
           int? year,
           int? month,
           double? limitValue,
+          Value<DateTime?> updatedAt = const Value.absent(),
           bool? isDirty}) =>
       MonthlyBudget(
         id: id ?? this.id,
         year: year ?? this.year,
         month: month ?? this.month,
         limitValue: limitValue ?? this.limitValue,
+        updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
         isDirty: isDirty ?? this.isDirty,
       );
   MonthlyBudget copyWithCompanion(MonthlyBudgetsCompanion data) {
@@ -2889,6 +2963,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
       month: data.month.present ? data.month.value : this.month,
       limitValue:
           data.limitValue.present ? data.limitValue.value : this.limitValue,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
@@ -2900,13 +2975,15 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
           ..write('year: $year, ')
           ..write('month: $month, ')
           ..write('limitValue: $limitValue, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, year, month, limitValue, isDirty);
+  int get hashCode =>
+      Object.hash(id, year, month, limitValue, updatedAt, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2915,6 +2992,7 @@ class MonthlyBudget extends DataClass implements Insertable<MonthlyBudget> {
           other.year == this.year &&
           other.month == this.month &&
           other.limitValue == this.limitValue &&
+          other.updatedAt == this.updatedAt &&
           other.isDirty == this.isDirty);
 }
 
@@ -2923,6 +3001,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
   final Value<int> year;
   final Value<int> month;
   final Value<double> limitValue;
+  final Value<DateTime?> updatedAt;
   final Value<bool> isDirty;
   final Value<int> rowid;
   const MonthlyBudgetsCompanion({
@@ -2930,6 +3009,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     this.year = const Value.absent(),
     this.month = const Value.absent(),
     this.limitValue = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2938,6 +3018,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     required int year,
     required int month,
     required double limitValue,
+    this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
@@ -2949,6 +3030,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     Expression<int>? year,
     Expression<int>? month,
     Expression<double>? limitValue,
+    Expression<DateTime>? updatedAt,
     Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
@@ -2957,6 +3039,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
       if (year != null) 'year': year,
       if (month != null) 'month': month,
       if (limitValue != null) 'limit_value': limitValue,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2967,6 +3050,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
       Value<int>? year,
       Value<int>? month,
       Value<double>? limitValue,
+      Value<DateTime?>? updatedAt,
       Value<bool>? isDirty,
       Value<int>? rowid}) {
     return MonthlyBudgetsCompanion(
@@ -2974,6 +3058,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
       year: year ?? this.year,
       month: month ?? this.month,
       limitValue: limitValue ?? this.limitValue,
+      updatedAt: updatedAt ?? this.updatedAt,
       isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
@@ -2994,6 +3079,9 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
     if (limitValue.present) {
       map['limit_value'] = Variable<double>(limitValue.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
     }
@@ -3010,6 +3098,7 @@ class MonthlyBudgetsCompanion extends UpdateCompanion<MonthlyBudget> {
           ..write('year: $year, ')
           ..write('month: $month, ')
           ..write('limitValue: $limitValue, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3067,9 +3156,23 @@ class $RemindersTable extends Reminders
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
       'updated_at', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, title, nextDate, repeatDays, enabled, createdAt, updatedAt];
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        title,
+        nextDate,
+        repeatDays,
+        enabled,
+        createdAt,
+        updatedAt,
+        deletedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3117,6 +3220,10 @@ class $RemindersTable extends Reminders
       context.handle(_updatedAtMeta,
           updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     return context;
   }
 
@@ -3140,6 +3247,8 @@ class $RemindersTable extends Reminders
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -3164,6 +3273,11 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   /// Última alteração — decide quem vence no sync (servidor dispara/avança;
   /// app edita). Null = registro antigo (perde para o servidor).
   final DateTime? updatedAt;
+
+  /// Soft delete: a exclusão precisa viajar como tombstone. Antes o sync
+  /// apagava do servidor tudo que não estivesse no banco local — o que
+  /// zerava os lembretes de quem tinha acabado de reinstalar o app.
+  final DateTime? deletedAt;
   const Reminder(
       {required this.id,
       required this.title,
@@ -3171,7 +3285,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       this.repeatDays,
       required this.enabled,
       required this.createdAt,
-      this.updatedAt});
+      this.updatedAt,
+      this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3185,6 +3300,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     map['created_at'] = Variable<DateTime>(createdAt);
     if (!nullToAbsent || updatedAt != null) {
       map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
     return map;
   }
@@ -3202,6 +3320,9 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
     );
   }
 
@@ -3216,6 +3337,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       enabled: serializer.fromJson<bool>(json['enabled']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
   @override
@@ -3229,6 +3351,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'enabled': serializer.toJson<bool>(enabled),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
 
@@ -3239,7 +3362,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           Value<int?> repeatDays = const Value.absent(),
           bool? enabled,
           DateTime? createdAt,
-          Value<DateTime?> updatedAt = const Value.absent()}) =>
+          Value<DateTime?> updatedAt = const Value.absent(),
+          Value<DateTime?> deletedAt = const Value.absent()}) =>
       Reminder(
         id: id ?? this.id,
         title: title ?? this.title,
@@ -3248,6 +3372,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
         enabled: enabled ?? this.enabled,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
       );
   Reminder copyWithCompanion(RemindersCompanion data) {
     return Reminder(
@@ -3259,6 +3384,7 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       enabled: data.enabled.present ? data.enabled.value : this.enabled,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -3271,14 +3397,15 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('repeatDays: $repeatDays, ')
           ..write('enabled: $enabled, ')
           ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id, title, nextDate, repeatDays, enabled, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, title, nextDate, repeatDays, enabled,
+      createdAt, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3289,7 +3416,8 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.repeatDays == this.repeatDays &&
           other.enabled == this.enabled &&
           other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
 }
 
 class RemindersCompanion extends UpdateCompanion<Reminder> {
@@ -3300,6 +3428,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<bool> enabled;
   final Value<DateTime> createdAt;
   final Value<DateTime?> updatedAt;
+  final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const RemindersCompanion({
     this.id = const Value.absent(),
@@ -3309,6 +3438,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.enabled = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RemindersCompanion.insert({
@@ -3319,6 +3449,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.enabled = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         title = Value(title),
@@ -3332,6 +3463,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<bool>? enabled,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3342,6 +3474,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (enabled != null) 'enabled': enabled,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3354,6 +3487,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       Value<bool>? enabled,
       Value<DateTime>? createdAt,
       Value<DateTime?>? updatedAt,
+      Value<DateTime?>? deletedAt,
       Value<int>? rowid}) {
     return RemindersCompanion(
       id: id ?? this.id,
@@ -3363,6 +3497,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       enabled: enabled ?? this.enabled,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3391,6 +3526,9 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3407,6 +3545,7 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('enabled: $enabled, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5379,6 +5518,7 @@ typedef $$PriceRecordsTableCreateCompanionBuilder = PriceRecordsCompanion
   required double price,
   Value<String?> storeName,
   required DateTime date,
+  Value<DateTime?> updatedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5389,6 +5529,7 @@ typedef $$PriceRecordsTableUpdateCompanionBuilder = PriceRecordsCompanion
   Value<double> price,
   Value<String?> storeName,
   Value<DateTime> date,
+  Value<DateTime?> updatedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5432,6 +5573,9 @@ class $$PriceRecordsTableFilterComposer
 
   ColumnFilters<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnFilters(column));
@@ -5478,6 +5622,9 @@ class $$PriceRecordsTableOrderingComposer
   ColumnOrderings<DateTime> get date => $composableBuilder(
       column: $table.date, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnOrderings(column));
 
@@ -5522,6 +5669,9 @@ class $$PriceRecordsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
@@ -5575,6 +5725,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             Value<double> price = const Value.absent(),
             Value<String?> storeName = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5584,6 +5735,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             price: price,
             storeName: storeName,
             date: date,
+            updatedAt: updatedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5593,6 +5745,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             required double price,
             Value<String?> storeName = const Value.absent(),
             required DateTime date,
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5602,6 +5755,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             price: price,
             storeName: storeName,
             date: date,
+            updatedAt: updatedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5667,6 +5821,7 @@ typedef $$MonthlyBudgetsTableCreateCompanionBuilder = MonthlyBudgetsCompanion
   required int year,
   required int month,
   required double limitValue,
+  Value<DateTime?> updatedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5676,6 +5831,7 @@ typedef $$MonthlyBudgetsTableUpdateCompanionBuilder = MonthlyBudgetsCompanion
   Value<int> year,
   Value<int> month,
   Value<double> limitValue,
+  Value<DateTime?> updatedAt,
   Value<bool> isDirty,
   Value<int> rowid,
 });
@@ -5700,6 +5856,9 @@ class $$MonthlyBudgetsTableFilterComposer
 
   ColumnFilters<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnFilters(column));
@@ -5726,6 +5885,9 @@ class $$MonthlyBudgetsTableOrderingComposer
   ColumnOrderings<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnOrderings(column));
 }
@@ -5750,6 +5912,9 @@ class $$MonthlyBudgetsTableAnnotationComposer
 
   GeneratedColumn<double> get limitValue => $composableBuilder(
       column: $table.limitValue, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
@@ -5786,6 +5951,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             Value<int> year = const Value.absent(),
             Value<int> month = const Value.absent(),
             Value<double> limitValue = const Value.absent(),
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5794,6 +5960,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             year: year,
             month: month,
             limitValue: limitValue,
+            updatedAt: updatedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5802,6 +5969,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             required int year,
             required int month,
             required double limitValue,
+            Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -5810,6 +5978,7 @@ class $$MonthlyBudgetsTableTableManager extends RootTableManager<
             year: year,
             month: month,
             limitValue: limitValue,
+            updatedAt: updatedAt,
             isDirty: isDirty,
             rowid: rowid,
           ),
@@ -5843,6 +6012,7 @@ typedef $$RemindersTableCreateCompanionBuilder = RemindersCompanion Function({
   Value<bool> enabled,
   required DateTime createdAt,
   Value<DateTime?> updatedAt,
+  Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
 typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
@@ -5853,6 +6023,7 @@ typedef $$RemindersTableUpdateCompanionBuilder = RemindersCompanion Function({
   Value<bool> enabled,
   Value<DateTime> createdAt,
   Value<DateTime?> updatedAt,
+  Value<DateTime?> deletedAt,
   Value<int> rowid,
 });
 
@@ -5885,6 +6056,9 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
 }
 
 class $$RemindersTableOrderingComposer
@@ -5916,6 +6090,9 @@ class $$RemindersTableOrderingComposer
 
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
       column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RemindersTableAnnotationComposer
@@ -5947,6 +6124,9 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 }
 
 class $$RemindersTableTableManager extends RootTableManager<
@@ -5979,6 +6159,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             Value<bool> enabled = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime?> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RemindersCompanion(
@@ -5989,6 +6170,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             enabled: enabled,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            deletedAt: deletedAt,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -5999,6 +6181,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             Value<bool> enabled = const Value.absent(),
             required DateTime createdAt,
             Value<DateTime?> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               RemindersCompanion.insert(
@@ -6009,6 +6192,7 @@ class $$RemindersTableTableManager extends RootTableManager<
             enabled: enabled,
             createdAt: createdAt,
             updatedAt: updatedAt,
+            deletedAt: deletedAt,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

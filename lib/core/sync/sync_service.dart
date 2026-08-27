@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../database/app_database.dart';
+import 'lww.dart';
 
 /// Motor de sincronização offline-first.
 ///
@@ -143,6 +144,8 @@ class SyncService {
             'price': p.price,
             'store_name': p.storeName,
             'date': p.date.toUtc().toIso8601String(),
+            // Cursor do sync — separado da data da compra.
+            'updated_at': (p.updatedAt ?? p.date).toUtc().toIso8601String(),
           },
       ]);
       // Comparador comunitário: publica preços ANÔNIMOS (barcode + mercado
@@ -181,40 +184,68 @@ class SyncService {
     // Lembretes server-side. Protocolo:
     // 1. PULL: o servidor é dono do estado de disparo (cron desativa únicos
     //    e avança recorrentes) — adota o que tiver updated_at mais novo.
-    // 2. PUSH: definições locais (criar/editar) sobem com o updated_at do
-    //    app; o mais novo vence — sem corrida, sem ressuscitar.
+    //    Lembrete remoto que não existe aqui é ADOTADO, não apagado: o
+    //    banco local nasce vazio a cada reinstalação.
+    // 2. PUSH: sobe tudo, inclusive os tombstones (deleted_at) — é assim
+    //    que a exclusão viaja. Nunca apagamos linha remota por ausência.
     final userId = client.auth.currentUser?.id;
     if (userId != null) {
       try {
         // ----- PULL (last-write-wins) -----
         final remote =
             await client.from('reminders').select().eq('user_id', userId);
-        final localAll = await db.select(db.reminders).get();
+        final localAll = await db.reminderDao.getAllIncludingDeleted();
         final localById = {for (final r in localAll) r.id: r};
         for (final row in remote) {
-          final local = localById[row['id'] as String];
-          if (local == null) continue; // apagado no app → prune abaixo
+          final id = row['id'] as String;
+          final local = localById[id];
           final remoteUpdated = row['updated_at'] != null
               ? DateTime.parse(row['updated_at'] as String).toLocal()
               : DateTime.fromMillisecondsSinceEpoch(0);
-          final localUpdated =
-              local.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-          if (remoteUpdated.isAfter(localUpdated)) {
+          final remoteDeleted = _dt(row['deleted_at']);
+
+          if (local == null) {
+            // Desconhecido aqui: veio de outro aparelho ou o app foi
+            // reinstalado. Adota. (Antes isto caía no prune e apagava
+            // os lembretes do servidor.)
+            if (remoteDeleted != null) continue; // já excluído lá
+            await db.reminderDao.upsertReminder(
+              RemindersCompanion.insert(
+                id: id,
+                title: row['title'] as String,
+                nextDate:
+                    DateTime.parse(row['next_date'] as String).toLocal(),
+                repeatDays: Value(row['repeat_days'] as int?),
+                enabled: Value(row['enabled'] as bool? ?? true),
+                createdAt: remoteUpdated,
+                updatedAt: Value(remoteUpdated),
+              ),
+            );
+            continue;
+          }
+
+          if (remoteWins(
+            localUpdatedAt: local.updatedAt,
+            remoteUpdatedAt: remoteUpdated,
+          )) {
             await db.reminderDao.updateReminder(
               local.id,
               RemindersCompanion(
+                title: Value(row['title'] as String),
                 nextDate: Value(
                   DateTime.parse(row['next_date'] as String).toLocal(),
                 ),
+                repeatDays: Value(row['repeat_days'] as int?),
                 enabled: Value(row['enabled'] as bool? ?? true),
+                deletedAt: Value(remoteDeleted),
                 updatedAt: Value(remoteUpdated),
               ),
             );
           }
         }
 
-        // ----- PUSH -----
-        final all = await db.select(db.reminders).get();
+        // ----- PUSH (inclui tombstones) -----
+        final all = await db.reminderDao.getAllIncludingDeleted();
         if (all.isNotEmpty) {
           await client.from('reminders').upsert([
             for (final r in all)
@@ -226,18 +257,12 @@ class SyncService {
                 'next_date': r.nextDate.toUtc().toIso8601String(),
                 'repeat_days': r.repeatDays,
                 'enabled': r.enabled,
+                'deleted_at': r.deletedAt?.toUtc().toIso8601String(),
                 'updated_at':
                     (r.updatedAt ?? r.createdAt).toUtc().toIso8601String(),
               },
           ]);
         }
-        // Remove do remoto os lembretes apagados localmente.
-        final ids = [for (final r in all) r.id];
-        var deletion = client.from('reminders').delete().eq('user_id', userId);
-        if (ids.isNotEmpty) {
-          deletion = deletion.not('id', 'in', '(${ids.join(',')})');
-        }
-        await deletion;
       } catch (_) {
         // Tabela remota ainda não criada — lembretes locais seguem ok.
       }
@@ -255,6 +280,9 @@ class SyncService {
             'year': b.year,
             'month': b.month,
             'limit_value': b.limitValue,
+            'updated_at': (b.updatedAt ?? DateTime.now())
+                .toUtc()
+                .toIso8601String(),
           },
       ]);
       await (db.update(db.monthlyBudgets)
@@ -365,11 +393,14 @@ class SyncService {
       await _applyInventory(r);
     }
 
+    // Cursor = updated_at (quando o registro entrou/mudou), NÃO date (data
+    // da compra): com date, um preço lançado retroativamente nascia mais
+    // antigo que o último sync e nunca descia nos outros aparelhos.
     final prices = await client
         .from('price_records')
         .select()
         .eq('family_id', familyId)
-        .gt('date', last);
+        .gt('updated_at', last);
     for (final r in prices) {
       await _applyPrice(r);
     }
@@ -408,7 +439,14 @@ class SyncService {
     final local = await (db.select(db.products)
           ..where((t) => t.id.equals(r['id'] as String)))
         .getSingleOrNull();
-    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
 
     final localPhotoPath = await _downloadPhoto(
       r['photo_url'] as String?,
@@ -461,7 +499,14 @@ class SyncService {
     final local = await (db.select(db.shoppingLists)
           ..where((t) => t.id.equals(r['id'] as String)))
         .getSingleOrNull();
-    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
 
     await db.into(db.shoppingLists).insertOnConflictUpdate(
           ShoppingListsCompanion(
@@ -484,7 +529,14 @@ class SyncService {
     final local = await (db.select(db.listItems)
           ..where((t) => t.id.equals(r['id'] as String)))
         .getSingleOrNull();
-    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
 
     await db.into(db.listItems).insertOnConflictUpdate(
           ListItemsCompanion(
@@ -509,7 +561,14 @@ class SyncService {
     final local = await (db.select(db.inventoryItems)
           ..where((t) => t.id.equals(r['id'] as String)))
         .getSingleOrNull();
-    if (local != null && !remoteUpdated.isAfter(local.updatedAt)) return;
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
 
     await db.into(db.inventoryItems).insertOnConflictUpdate(
           InventoryItemsCompanion(
@@ -532,6 +591,7 @@ class SyncService {
             price: Value(_numOrNull(r['price']) ?? 0),
             storeName: Value(r['store_name'] as String?),
             date: Value(_dt(r['date'])!),
+            updatedAt: Value(_dt(r['updated_at']) ?? _dt(r['date'])),
             isDirty: const Value(false),
           ),
           mode: InsertMode.insertOrIgnore,
@@ -539,12 +599,29 @@ class SyncService {
   }
 
   Future<void> _applyBudget(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at']);
+    final local = await (db.select(db.monthlyBudgets)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+
+    // Antes isto sobrescrevia o local incondicionalmente e ainda limpava
+    // o isDirty — alteração que não tinha subido morria aqui.
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
+
     await db.into(db.monthlyBudgets).insertOnConflictUpdate(
           MonthlyBudgetsCompanion(
             id: Value(r['id'] as String),
             year: Value(r['year'] as int),
             month: Value(r['month'] as int),
             limitValue: Value(_numOrNull(r['limit_value']) ?? 0),
+            updatedAt: Value(remoteUpdated),
             isDirty: const Value(false),
           ),
         );

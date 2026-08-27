@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +67,23 @@ class AppDatabase extends _$AppDatabase {
             // v7: soft delete no estoque (antes era DELETE físico e a
             // exclusão nunca propagava pelo sync).
             await m.addColumn(inventoryItems, inventoryItems.deletedAt);
+          }
+          if (from < 8) {
+            // v8: colunas que o protocolo de sync exigia e não existiam.
+            // - lembretes: soft delete (o prune remoto apagava tudo de
+            //   quem reinstalava o app)
+            // - orçamento: updatedAt (não havia critério de desempate)
+            // - preços: updatedAt separado da data da compra (o cursor
+            //   do pull usava a data de negócio)
+            await m.addColumn(reminders, reminders.deletedAt);
+            await m.addColumn(monthlyBudgets, monthlyBudgets.updatedAt);
+            await m.addColumn(priceRecords, priceRecords.updatedAt);
+            // Registros existentes: adota a data da compra como carimbo
+            // inicial, para não nascerem todos "mais antigos que tudo".
+            await customStatement(
+              'UPDATE price_records SET updated_at = date '
+              'WHERE updated_at IS NULL',
+            );
           }
         },
       );

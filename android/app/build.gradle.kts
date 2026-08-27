@@ -17,6 +17,14 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// minSdk 23 (Android 6) de propósito, para não derrubar quem ainda está
+// nele — o camera-core exige 23+ e o Gradle só avisa abaixo de 24.
+//
+// Fica numa variável porque o migrator do Flutter reescreve
+// `minSdk = <número>` para `flutter.minSdkVersion` (= 24) em TODO
+// `flutter run`, desfazendo a decisão silenciosamente.
+val appMinSdk = 23
+
 android {
     namespace = "com.jucimar.comprafacil"
     compileSdk = 36 // exigido pelo mobile_scanner
@@ -34,10 +42,7 @@ android {
         applicationId = "com.jucimar.comprafacil"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // 23 de propósito: o padrão do Flutter (flutter.minSdkVersion) é 24 e
-        // derrubaria o Android 6. O camera-core exige 23+; ficamos no mínimo
-        // dele para cobrir ~99% dos aparelhos. Gradle avisa abaixo de 24 — ok.
-        minSdk = 23
+        minSdk = appMinSdk // ver comentário acima — não trocar por literal
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
