@@ -93,12 +93,19 @@ jobs:
       # Gradle usa para assinar debug, então não é preciso mexer no
       # build.gradle. O secret é opcional: sem ele o build segue, só volta
       # a produzir APK com assinatura própria.
+      # O teste do secret fica no shell, não num `if:` de step: o contexto
+      # `secrets` não é permitido ali e invalida o workflow inteiro.
       - name: Restaurar keystore de debug
-        if: ${{ secrets.DEBUG_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
-          echo "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
-          echo "Keystore restaurado ($(stat -c%s ~/.android/debug.keystore) bytes)"
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Keystore restaurado ($(stat -c%s ~/.android/debug.keystore) bytes)"
+          else
+            echo "Sem DEBUG_KEYSTORE_BASE64: o runner vai gerar o proprio."
+          fi
 
       - run: flutter pub get
 
