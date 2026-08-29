@@ -65,9 +65,12 @@ jobs:
       - name: Regenerar código do Drift
         run: dart run build_runner build
 
+      # Escopo nos *.g.dart de propósito: `flutter pub get` pode reescrever
+      # o pubspec.lock e um diff amplo falharia por isso, escondendo o que
+      # o teste realmente quer dizer.
       - name: Conferir se sobrou diferença
         run: |
-          if ! git diff --exit-code --stat; then
-            echo "::error::Código gerado está defasado. Rode 'dart run build_runner build' e faça commit dos *.g.dart."
+          if ! git diff --exit-code -- '*.g.dart'; then
+            echo "::error::Código gerado defasado. Rode 'dart run build_runner build' e faça commit dos *.g.dart."
             exit 1
           fi
