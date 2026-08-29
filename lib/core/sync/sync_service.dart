@@ -34,6 +34,12 @@ class SyncService {
 
   RealtimeChannel? _channel;
 
+  /// Falha de um bloco que não interrompe o sync (lembretes, preços
+  /// comunitários). Fica aqui para a tela de diagnóstico poder mostrar —
+  /// antes esses erros sumiam e a única pista era um dado que nunca
+  /// chegava ao servidor.
+  String? lastSyncError;
+
   String get _lastSyncKey => 'lastSyncAt_$familyId';
 
   Future<void> syncNow() async {
@@ -171,8 +177,10 @@ class SyncService {
       if (communityRows.isNotEmpty) {
         try {
           await client.from('community_prices').upsert(communityRows);
-        } catch (_) {
-          // Tabela ainda não criada / sem rede — preços familiares seguem ok.
+        } catch (e) {
+          // Opcional: preços da família já subiram. Mas registra, senão é
+          // mais um caminho que falha para sempre sem ninguém notar.
+          lastSyncError = 'preços comunitários: $e';
         }
       }
 
@@ -196,12 +204,16 @@ class SyncService {
             await client.from('reminders').select().eq('user_id', userId);
         final localAll = await db.reminderDao.getAllIncludingDeleted();
         final localById = {for (final r in localAll) r.id: r};
+        // Guarda o carimbo remoto para o push não sobrescrever algo mais
+        // novo que o servidor acabou de escrever.
+        final remoteStamps = <String, DateTime>{};
         for (final row in remote) {
           final id = row['id'] as String;
           final local = localById[id];
           final remoteUpdated = row['updated_at'] != null
               ? DateTime.parse(row['updated_at'] as String).toLocal()
               : DateTime.fromMillisecondsSinceEpoch(0);
+          remoteStamps[id] = remoteUpdated;
           final remoteDeleted = _dt(row['deleted_at']);
 
           if (local == null) {
@@ -245,10 +257,23 @@ class SyncService {
         }
 
         // ----- PUSH (inclui tombstones) -----
+        //
+        // Só sobe o que é mais novo que o remoto. Antes o push era cego e
+        // ressuscitava o que o servidor tinha acabado de desligar: ao
+        // disparar um lembrete único o cron marca enabled=false, e o app
+        // mandava enabled=true de volta com carimbo antigo — o lembrete
+        // tocava de novo no minuto seguinte.
         final all = await db.reminderDao.getAllIncludingDeleted();
-        if (all.isNotEmpty) {
+        bool aindaNaoSubiuOuEMaisNovo(Reminder r) {
+          final remoto = remoteStamps[r.id];
+          if (remoto == null) return true; // não existe no servidor
+          return (r.updatedAt ?? r.createdAt).isAfter(remoto);
+        }
+
+        final aEnviar = all.where(aindaNaoSubiuOuEMaisNovo).toList();
+        if (aEnviar.isNotEmpty) {
           await client.from('reminders').upsert([
-            for (final r in all)
+            for (final r in aEnviar)
               {
                 'id': r.id,
                 'user_id': userId,
@@ -263,8 +288,13 @@ class SyncService {
               },
           ]);
         }
-      } catch (_) {
-        // Tabela remota ainda não criada — lembretes locais seguem ok.
+      } catch (e) {
+        // Este bloco NÃO derruba o sync: lembrete é secundário perto de
+        // listas e estoque. Mas engolir o erro custou caro — quando o
+        // servidor ficou sem `deleted_at`, o sintoma foi uma tabela vazia
+        // sem nenhuma mensagem, e levou horas para achar. Agora fica
+        // registrado e aparece no diagnóstico.
+        lastSyncError = 'lembretes: $e';
       }
     }
 

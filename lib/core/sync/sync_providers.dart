@@ -51,13 +51,19 @@ class SyncController extends Notifier<SyncStatus> {
     return SyncStatus.synced;
   }
 
+  /// Teto de duração de um ciclo. Sem ele, uma requisição que trava (rede
+  /// ruim, servidor sem resposta) deixaria [_running] em `true` para
+  /// sempre e TODO sync seguinte sairia pela cláusula de guarda — só
+  /// reabrir o app destravaria. Melhor abortar e tentar de novo em 30s.
+  static const _timeout = Duration(seconds: 90);
+
   Future<void> syncNow() async {
     final service = _service;
     if (service == null || _running) return;
     _running = true;
     state = SyncStatus.syncing;
     try {
-      await service.syncNow();
+      await service.syncNow().timeout(_timeout);
       lastError = null;
       state = SyncStatus.synced;
     } catch (e, st) {
