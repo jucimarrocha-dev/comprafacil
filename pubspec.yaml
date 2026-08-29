@@ -81,4 +81,10 @@ flutter_native_splash:
   image: "assets/splash/splash_v2.png"
   android_12:
     color: "#12BBBF"
-    image: "assets/splash/splash_v2.png"
+    # Imagem SEPARADA de propósito: no Android 12+ o sistema recorta o
+    # ícone da splash num círculo, sem opção de desligar. A arte cheia
+    # (splash_v2) tinha o nome do app embaixo e sangrava até a borda —
+    # o recorte comia os cantos e o texto.
+    # Esta versão segue a especificação: canvas 1152x1152 com a arte
+    # contida no círculo central de 768px, sem texto.
+    image: "assets/splash/splash_android12.png"
