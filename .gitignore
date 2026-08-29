@@ -15,6 +15,10 @@ build/
 # Segredos (Supabase)
 lib/core/config/env.dart
 
+# SQL preenchido com segredo real, para colar no painel do Supabase.
+# Os .sql versionados usam placeholder; a cópia .local.sql leva o valor.
+*.local.sql
+
 # Android
 android/.gradle/
 android/local.properties
