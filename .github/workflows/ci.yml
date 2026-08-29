@@ -85,6 +85,21 @@ jobs:
       - name: Preparar env.dart
         run: cp lib/core/config/env.example.dart lib/core/config/env.dart
 
+      # Sem isto o runner gera um keystore de debug novo a cada execução, e
+      # o APK do CI não instala por cima de um build local: o Android
+      # recusa a atualização quando a assinatura muda
+      # (INSTALL_FAILED_UPDATE_INCOMPATIBLE), obrigando a desinstalar e
+      # perder os dados. ~/.android/debug.keystore é o caminho padrão que o
+      # Gradle usa para assinar debug, então não é preciso mexer no
+      # build.gradle. O secret é opcional: sem ele o build segue, só volta
+      # a produzir APK com assinatura própria.
+      - name: Restaurar keystore de debug
+        if: ${{ secrets.DEBUG_KEYSTORE_BASE64 != '' }}
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.DEBUG_KEYSTORE_BASE64 }}" | base64 -d > ~/.android/debug.keystore
+          echo "Keystore restaurado ($(stat -c%s ~/.android/debug.keystore) bytes)"
+
       - run: flutter pub get
 
       - run: flutter build apk --debug
