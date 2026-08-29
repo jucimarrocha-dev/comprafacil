@@ -1,0 +1,73 @@
+name: CI
+
+# Existe porque quatro quebras passaram despercebidas por dias: o
+# build_runner parou de gerar, o Gradle parou de compilar, o migrator do
+# Flutter revertia o minSdk a cada `flutter run` e o analyze acumulou 20
+# avisos. Todas descobertas por acidente. Aqui elas falham no push.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  analise-e-testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          # Versão fixa de propósito: o Flutter se auto-atualizou para a
+          # 3.47.1 durante o desenvolvimento e quebrou o toolchain de
+          # codegen sem aviso. Subir daqui deve ser uma decisão, não um
+          # efeito colateral.
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      # env.dart é gitignored (guarda as chaves). O exemplo tem os mesmos
+      # campos com valores vazios, que é o bastante para compilar e testar
+      # — nenhum teste faz rede.
+      - name: Preparar env.dart
+        run: cp lib/core/config/env.example.dart lib/core/config/env.dart
+
+      - name: Baixar dependências
+        run: flutter pub get
+
+      - name: Analisar
+        run: flutter analyze
+
+      - name: Testar
+        run: flutter test
+
+  # Os *.g.dart são versionados. Se alguém mexer em lib/core/database/ e
+  # esquecer o build_runner, o código gerado fica defasado em silêncio.
+  codegen-atualizado:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      - name: Preparar env.dart
+        run: cp lib/core/config/env.example.dart lib/core/config/env.dart
+
+      - name: Baixar dependências
+        run: flutter pub get
+
+      - name: Regenerar código do Drift
+        run: dart run build_runner build
+
+      - name: Conferir se sobrou diferença
+        run: |
+          if ! git diff --exit-code --stat; then
+            echo "::error::Código gerado está defasado. Rode 'dart run build_runner build' e faça commit dos *.g.dart."
+            exit 1
+          fi

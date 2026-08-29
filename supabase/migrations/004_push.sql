@@ -1,6 +1,16 @@
 -- Migração 004: push via servidor (FCM)
 -- Cole no SQL Editor do Supabase e execute.
--- A URL do projeto e o segredo já estão preenchidos.
+--
+-- ⚠ ANTES DE EXECUTAR: troque COLE_AQUI_O_CRON_SECRET (3 ocorrências)
+-- pelo valor real, o mesmo que está em Edge Functions → send-push →
+-- Secrets → CRON_SECRET.
+--
+-- O segredo NÃO fica neste arquivo de propósito: ele autoriza qualquer
+-- pessoa a disparar push para os aparelhos da família, e este repositório
+-- está no GitHub. Se precisar rotacionar, gere um valor novo, atualize o
+-- secret da Edge Function e reexecute os blocos de trigger e de cron
+-- abaixo (o `create or replace` e o `cron.schedule` reescrevem os
+-- existentes).
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -49,7 +59,7 @@ begin
     url := 'https://ycvrrroavefazgyuuwua.supabase.co/functions/v1/send-push',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-cron-secret', 'lf_push_x9K2mQ7vR4tB8nW3'
+      'x-cron-secret', 'COLE_AQUI_O_CRON_SECRET'
     ),
     body := jsonb_build_object(
       'type', 'activity',
@@ -79,7 +89,7 @@ begin
       url := 'https://ycvrrroavefazgyuuwua.supabase.co/functions/v1/send-push',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-cron-secret', 'lf_push_x9K2mQ7vR4tB8nW3'
+        'x-cron-secret', 'COLE_AQUI_O_CRON_SECRET'
       ),
       body := jsonb_build_object(
         'type', 'activity',
@@ -108,7 +118,7 @@ select cron.schedule(
     url := 'https://ycvrrroavefazgyuuwua.supabase.co/functions/v1/send-push',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-cron-secret', 'lf_push_x9K2mQ7vR4tB8nW3'
+      'x-cron-secret', 'COLE_AQUI_O_CRON_SECRET'
     ),
     body := jsonb_build_object('type', 'reminders')
   );

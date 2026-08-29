@@ -6,7 +6,8 @@
 //
 // Secrets necessários (Edge Functions → send-push → Secrets):
 //   FIREBASE_SERVICE_ACCOUNT  = conteúdo do json da conta de serviço
-//   CRON_SECRET               = lf_push_x9K2mQ7vR4tB8nW3
+//   CRON_SECRET               = (o mesmo valor usado em 004_push.sql;
+//                                nunca commitar o valor real aqui)
 //
 // IMPORTANTE: desative "Enforce JWT verification" nesta função
 // (as chamadas vêm do banco/cron, protegidas pelo x-cron-secret).

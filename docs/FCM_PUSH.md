@@ -53,7 +53,11 @@ conteúdo do json da conta de serviço.
 4. **Edge Functions → Secrets** → adicionar:
    - `FIREBASE_SERVICE_ACCOUNT` = conteúdo INTEIRO do json da conta de
      serviço (Firebase → Configurações → Contas de serviço → Gerar chave)
-   - `CRON_SECRET` = `lf_push_x9K2mQ7vR4tB8nW3`
+   - `CRON_SECRET` = um valor aleatório só seu (ex.: saída de
+     `openssl rand -hex 16`). **Não commite esse valor** — quem o tiver
+     consegue disparar push para os aparelhos da família. Use o MESMO
+     valor nas 3 ocorrências de `COLE_AQUI_O_CRON_SECRET` em
+     `supabase/migrations/004_push.sql` antes de executar a migração.
 
 ### 5. Teste
 

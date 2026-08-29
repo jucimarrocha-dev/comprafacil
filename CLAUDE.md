@@ -12,6 +12,10 @@ flutter test
 flutter analyze
 ```
 
+O CI (`.github/workflows/ci.yml`) roda `analyze` + `test` e confere se os
+`*.g.dart` estão atualizados a cada push. A versão do Flutter é fixa lá
+(3.47.1) de propósito — o auto-update já quebrou o codegen em silêncio.
+
 Após editar qualquer arquivo em `lib/core/database/`, rode o build_runner novamente.
 
 `pubspec.yaml` tem `dependency_overrides` (build_runner/drift/drift_dev/sqlite3) para acompanhar o Flutter stable mais recente — sem eles o `pub get` resolve um `analyzer` incompatível com o `source_gen` do `drift_dev` antigo e o build_runner quebra. Se atualizar o Flutter e algo parar de gerar, revise essas versões antes de mexer no schema.
@@ -27,8 +31,16 @@ Após editar qualquer arquivo em `lib/core/database/`, rode o build_runner novam
 ## Regras de arquitetura (NÃO violar)
 
 1. **IDs sempre UUID v4 (String)** — nunca autoincremento. Preparação para sync multi-dispositivo.
-2. **Toda escrita atualiza `updatedAt` e seta `isDirty = true`** — base do sync futuro (last-write-wins).
+2. **Toda escrita atualiza `updatedAt` e seta `isDirty = true`** — base do sync (last-write-wins).
 3. **Deleção é sempre soft delete** (`deletedAt`) — nunca DELETE físico em entidades sincronizáveis.
+
+> As regras 2 e 3 são verificadas por `test/sync_contract_test.dart`: toda
+> tabela precisa declarar ali como participa do sync, e o schema tem que
+> bater com a declaração. Quatro tabelas já entraram no sync sem essas
+> colunas e cada uma virou uma forma diferente de perder dados — o teste
+> existe para não haver uma quinta. A regra de desempate mora em
+> `core/sync/lww.dart` (uma só, testada) em vez de reescrita em cada
+> `_apply*`.
 4. **UI nunca acessa DAO/banco diretamente** — sempre via interface de repositório (`features/*/domain/`). Quando o backend chegar (Sprint 3, Supabase ou Firebase + login Google), trocamos só a implementação em `data/`.
 5. **`Product` (catálogo) ≠ `ListItem` (item numa lista)** — não misturar. Histórico de preços vai em `PriceRecord`.
 
@@ -98,7 +110,7 @@ Cada feature segue o mesmo padrão domain/data/presentation (nem toda feature pr
 - [x] Orçamento mensal (`/budget`): limite por mês, gasto real (compras concluídas), alertas in-app 80/90/100%
 - [x] Ficha do produto (toque no avatar do item): foto (image_picker), marca, observações
 - [x] Relatório por categoria (`/reports`) com navegação por mês
-- [x] Backup JSON (menu ⋮ na home) — importação pendente
+- [x] Backup JSON (menu ⋮ na home) + restauração (Perfil → restaurar backup)
 - Próximo: Sprint 3 (sincronização familiar + login Google) — ver `docs/ARQUITETURA.md`
 
 ### Sprint 1 (concluído)

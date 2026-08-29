@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../features/auth/presentation/providers.dart';
 import '../../features/family/presentation/providers.dart';
@@ -19,6 +20,15 @@ enum SyncStatus {
 class SyncController extends Notifier<SyncStatus> {
   SyncService? _service;
   Timer? _timer;
+
+  /// Trava de reentrância. O timer dispara a cada 30s, mas o push sobe as
+  /// fotos uma a uma — em rede ruim um sync passa disso e o próximo
+  /// começaria por cima, com dois pushes mexendo nas mesmas flags.
+  bool _running = false;
+
+  /// Última falha, para a tela de diagnóstico. O ícone de nuvem só diz
+  /// "deu erro"; sem isto não sobra nem o motivo.
+  Object? lastError;
 
   @override
   SyncStatus build() {
@@ -43,13 +53,22 @@ class SyncController extends Notifier<SyncStatus> {
 
   Future<void> syncNow() async {
     final service = _service;
-    if (service == null) return;
+    if (service == null || _running) return;
+    _running = true;
     state = SyncStatus.syncing;
     try {
       await service.syncNow();
+      lastError = null;
       state = SyncStatus.synced;
-    } catch (_) {
+    } catch (e, st) {
+      // Antes isto era `catch (_)`: o erro sumia e o usuário ficava só com
+      // o ícone vermelho. O sync é a parte mais frágil do app; quando ele
+      // para de funcionar para alguém da família, precisamos do rastro.
+      lastError = e;
+      await Sentry.captureException(e, stackTrace: st);
       state = SyncStatus.error;
+    } finally {
+      _running = false;
     }
   }
 

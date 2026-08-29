@@ -24,7 +24,7 @@ Detalhes completos: `../../PLANO_COMPRAFACIL.md`
 - [x] Estoque com mínimo → "acabando" → adicionar à próxima lista
 - [x] Fotos de produto (image_picker com compressão; ficha com marca e observações)
 - [x] Gasto por categoria no mês (barras nativas em `/reports`; fl_chart adiado p/ Sprint 5)
-- [x] Export/backup JSON (menu ⋮ na home; importação fica p/ depois)
+- [x] Export/backup JSON (menu ⋮ na home) + restauração (Perfil)
 
 ## Sprint 3 — Sincronização familiar ◐ em andamento
 

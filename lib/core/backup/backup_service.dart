@@ -7,15 +7,19 @@ import 'package:path_provider/path_provider.dart';
 
 import '../database/app_database.dart';
 
-/// Exporta todos os dados para um arquivo JSON em Documentos.
-/// TODO Sprint futuro: importação/restauração do backup.
+/// Exporta e restaura todos os dados em JSON (Documentos do app).
 class BackupService {
   BackupService(this._db);
 
   final AppDatabase _db;
 
-  Future<String> exportToJson() async {
-    final data = <String, Object?>{
+  /// Monta o conteúdo do backup.
+  ///
+  /// Separado da escrita em disco para o teste poder exercitar o formato
+  /// de verdade — `getApplicationDocumentsDirectory()` depende de canal
+  /// de plataforma e não existe em `flutter test`.
+  Future<Map<String, Object?>> buildBackupData() async {
+    return <String, Object?>{
       'app': 'CompraFacil',
       'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),
@@ -41,7 +45,10 @@ class BackupService {
           .map((e) => e.toJson())
           .toList(),
     };
+  }
 
+  Future<String> exportToJson() async {
+    final data = await buildBackupData();
     final dir = await getApplicationDocumentsDirectory();
     final stamp = DateFormat('yyyyMMdd_HHmm').format(DateTime.now());
     final file = File('${dir.path}/comprafacil_backup_$stamp.json');
@@ -65,8 +72,12 @@ class BackupService {
     return files;
   }
 
-  /// Restaura um backup JSON: faz upsert de todos os registros
-  /// (não apaga nada que já exista — mescla por id).
+  /// Restaura um backup JSON.
+  ///
+  /// Semântica: upsert por id. Nada é apagado, mas registro existente com
+  /// o mesmo id é SOBRESCRITO pelo do backup — restaurar um backup antigo
+  /// por cima de dados novos desfaz o que veio depois. É restauração, não
+  /// mesclagem por data.
   Future<void> importFromJson(String path) async {
     final data =
         jsonDecode(await File(path).readAsString()) as Map<String, dynamic>;
