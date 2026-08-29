@@ -66,7 +66,7 @@ void main() {
     raw.execute('ALTER TABLE monthly_budgets DROP COLUMN updated_at');
     raw.execute('ALTER TABLE price_records DROP COLUMN updated_at');
     raw.execute('PRAGMA user_version = 7');
-    raw.dispose();
+    raw.close();
   }
 
   test('v7 → v8 adiciona as colunas sem perder dados', () async {
@@ -79,7 +79,7 @@ void main() {
         .select('PRAGMA table_info(price_records)')
         .map((r) => r['name'] as String);
     expect(colsBefore, isNot(contains('updated_at')));
-    before.dispose();
+    before.close();
 
     // Abre com o app: o Drift roda o onUpgrade.
     final db = AppDatabase.forTesting(NativeDatabase(file));
@@ -106,7 +106,7 @@ void main() {
 
     final after = sqlite3.open(file.path);
     expect(after.select('PRAGMA user_version').first.values.first, 8);
-    after.dispose();
+    after.close();
   });
 
   test('soft delete funciona logo após a migração', () async {
