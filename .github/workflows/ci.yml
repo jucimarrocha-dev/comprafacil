@@ -48,8 +48,26 @@ jobs:
   apk-debug:
     runs-on: ubuntu-latest
     needs: analise-e-testes
+    # O build Android leva ~15 min aqui. Sem teto, uma travada consome
+    # 6 horas de runner antes de desistir.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # android/gradle.properties pede -Xmx8G + 4G de metaspace, o que faz
+      # sentido na máquina de desenvolvimento mas estoura o runner — o
+      # Gradle era morto com SIGTERM no meio da compilação. O arquivo em
+      # GRADLE_USER_HOME tem precedência sobre o do projeto, então dá para
+      # reduzir só aqui sem tocar na config local.
+      - name: Limitar memória do Gradle
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g
+          org.gradle.daemon=false
+          org.gradle.parallel=false
+          kotlin.daemon.jvmargs=-Xmx1500m
+          EOF
 
       - uses: actions/setup-java@v4
         with:
