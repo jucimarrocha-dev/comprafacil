@@ -19,6 +19,15 @@ final reminderRepositoryProvider = Provider<ReminderRepository>(
   (ref) => DriftReminderRepository(ref.watch(appDatabaseProvider)),
 );
 
+/// O sistema permite notificar? Se não, os lembretes não tocam e a tela
+/// precisa dizer isso — antes o app falhava em silêncio.
+final notificationsAllowedProvider = FutureProvider<bool>((ref) async {
+  // Depende do scheduler para ser reavaliado depois que o init pede a
+  // permissão, e de novo sempre que os lembretes mudam.
+  await ref.watch(reminderSchedulerProvider.future);
+  return ref.watch(notificationServiceProvider).areNotificationsEnabled();
+});
+
 final remindersProvider = StreamProvider.autoDispose<List<Reminder>>(
   (ref) => ref.watch(reminderRepositoryProvider).watchReminders(),
 );

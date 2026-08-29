@@ -119,6 +119,38 @@ class NotificationService {
     } catch (_) {}
   }
 
+  /// O sistema deixa este app notificar?
+  ///
+  /// Quando é `false`, TUDO falha em silêncio: o lembrete é criado, aparece
+  /// na lista, e a hora passa sem nada acontecer. Vale avisar na tela.
+  /// Fora do Android não há o que checar — assume permitido.
+  Future<bool> areNotificationsEnabled() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android == null) return true;
+      return await android.areNotificationsEnabled() ?? true;
+    } catch (_) {
+      return true; // na dúvida não alarma
+    }
+  }
+
+  /// Pede a permissão de notificação. Retorna se ficou permitida.
+  ///
+  /// Se a pessoa já negou de forma definitiva, o Android nem exibe o
+  /// diálogo e isto volta `false` — aí só resta mandá-la às Configurações.
+  Future<bool> requestNotificationsPermission() async {
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      if (android == null) return true;
+      return await android.requestNotificationsPermission() ?? false;
+    } catch (e) {
+      lastError = 'permissão: $e';
+      return false;
+    }
+  }
+
   /// Estado real das permissões/agendamentos no aparelho (diagnóstico).
   Future<Map<String, String>> diagnostics() async {
     final result = <String, String>{

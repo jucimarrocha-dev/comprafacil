@@ -7,6 +7,107 @@ import '../../../../core/database/models.dart';
 import '../../../shopping_list/presentation/providers.dart';
 import '../providers.dart';
 
+/// Aviso de que o sistema está bloqueando as notificações do app.
+///
+/// Sem ele o lembrete é criado, aparece na lista e a hora passa em branco,
+/// sem nenhuma pista do motivo — foi assim que um lembrete real deixou de
+/// tocar sem ninguém entender por quê.
+class _AvisoNotificacoesBloqueadas extends ConsumerStatefulWidget {
+  const _AvisoNotificacoesBloqueadas();
+
+  @override
+  ConsumerState<_AvisoNotificacoesBloqueadas> createState() =>
+      _AvisoNotificacoesBloqueadasState();
+}
+
+class _AvisoNotificacoesBloqueadasState
+    extends ConsumerState<_AvisoNotificacoesBloqueadas> {
+  bool _pedindo = false;
+
+  Future<void> _pedirPermissao() async {
+    setState(() => _pedindo = true);
+    final permitido = await ref
+        .read(notificationServiceProvider)
+        .requestNotificationsPermission();
+    if (!mounted) return;
+    setState(() => _pedindo = false);
+
+    if (permitido) {
+      ref.invalidate(notificationsAllowedProvider);
+      return;
+    }
+    // Negada em definitivo: o Android não exibe mais o diálogo, só resta
+    // o caminho manual.
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Ative nas Configurações'),
+        content: const Text(
+          'O Android não pergunta de novo depois que a permissão é '
+          'negada.\n\n'
+          'Vá em Configurações → Apps → Lista Fácil → Notificações e '
+          'ative. Depois volte aqui.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Entendi'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      color: scheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.notifications_off_outlined,
+                    color: scheme.onErrorContainer),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Seus lembretes não vão tocar',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color: scheme.onErrorContainer,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'As notificações deste app estão desativadas no sistema. '
+              'Os lembretes continuam salvos, mas nenhum aviso aparece na '
+              'hora marcada.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onErrorContainer,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                onPressed: _pedindo ? null : _pedirPermissao,
+                child: Text(_pedindo ? 'Aguarde…' : 'Ativar notificações'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key});
 
@@ -17,11 +118,17 @@ class RemindersScreen extends ConsumerWidget {
         ref.watch(suggestionsProvider).value ?? const <PurchaseSuggestion>[];
     final reminders = ref.watch(remindersProvider).value ?? const <Reminder>[];
 
+    // `false` só quando a checagem já respondeu: enquanto carrega não
+    // mostramos nada, para o aviso não piscar na abertura da tela.
+    final notificacoesBloqueadas =
+        ref.watch(notificationsAllowedProvider).value == false;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Lembretes')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 88),
         children: [
+          if (notificacoesBloqueadas) const _AvisoNotificacoesBloqueadas(),
           SwitchListTile(
             title: const Text('Lembretes inteligentes'),
             subtitle: const Text(
