@@ -69,6 +69,15 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx1500m
           EOF
 
+      # O runner tem ~14 GB livres e o build Android consome quase tudo —
+      # já falhou com "No space left on device". Nada aqui é usado pelo
+      # projeto. Precisa rodar ANTES do setup do Flutter/Java.
+      - name: Liberar espaço em disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost \
+                      /usr/local/lib/node_modules /usr/share/swift || true
+          df -h /
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -109,30 +118,20 @@ jobs:
 
       - run: flutter pub get
 
-      # Um APK por arquitetura em vez do "gordo" com todas. O universal
-      # passava de 190 MB, o que torna qualquer transferência para o
-      # celular um incômodo; o de arm64 sozinho fica bem menor e cobre
-      # praticamente todo aparelho atual.
-      - run: flutter build apk --debug --split-per-abi
+      # Só arm64. O APK universal passava de 190 MB (trazia arm64,
+      # armeabi-v7a e x86_64 juntos) e transferir para o celular era um
+      # incômodo. `--split-per-abi` resolvia o tamanho mas compilava as
+      # três: triplicou os artefatos intermediários e estourou o disco do
+      # runner. Compilar só a arquitetura que interessa resolve os dois.
+      - run: flutter build apk --debug --target-platform android-arm64
 
-      - name: Tamanhos gerados
+      - name: Tamanho gerado
         run: ls -lh build/app/outputs/flutter-apk/*.apk
 
-      # arm64-v8a: o que você instala no celular.
       - uses: actions/upload-artifact@v4
         with:
           name: comprafacil-arm64
-          path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
-          retention-days: 14
-
-      # As demais ficam à parte, para aparelhos antigos (32 bits) e para
-      # o emulador x86_64 — sem inflar o download do caso comum.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: comprafacil-outras-abis
-          path: |
-            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
-            build/app/outputs/flutter-apk/app-x86_64-debug.apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
 
   # Os *.g.dart são versionados. Se alguém mexer em lib/core/database/ e
