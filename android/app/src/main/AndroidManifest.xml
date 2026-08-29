@@ -36,6 +36,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Confirmação de e-mail e recuperação de senha do Supabase.
+                 O link do e-mail abre o app direto nesta Activity; o
+                 supabase_flutter intercepta e cria a sessão sozinho.
+                 O mesmo valor precisa estar em Authentication →
+                 URL Configuration → Redirect URLs no painel. -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="com.jucimar.comprafacil"
+                    android:host="login-callback"/>
+            </intent-filter>
         </activity>
         <!-- Widget de tela inicial: lista ativa -->
         <receiver

@@ -8,6 +8,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/config/env.dart';
 import '../providers.dart';
 
+/// Para onde o link de confirmação de e-mail deve apontar.
+///
+/// Precisa bater exatamente com três lugares:
+///   1. o `intent-filter` em android/app/src/main/AndroidManifest.xml
+///   2. Supabase → Authentication → URL Configuration → Redirect URLs
+///   3. aqui
+///
+/// Sem isto o Supabase cai no Site URL padrão (`http://localhost:3000`) e
+/// o link do e-mail não leva a lugar nenhum no celular.
+const kEmailRedirectUrl = 'com.jucimar.comprafacil://login-callback';
+
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -23,6 +34,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _loading = false;
   bool _obscurePassword = true;
   String? _error;
+
+  /// Cadastro feito, aguardando o clique no link do e-mail. Enquanto isso
+  /// não há sessão — sem este aviso a tela ficava parada, sem explicação.
+  String? _aguardandoConfirmacao;
 
   @override
   void dispose() {
@@ -100,6 +115,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
+                if (_aguardandoConfirmacao != null) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Confirme seu e-mail',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Enviamos um link para $_aguardandoConfirmacao. '
+                            'Abra o e-mail no celular e toque no link — '
+                            'ele abre o app já conectado.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: _loading ? null : _submit,
@@ -117,6 +157,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       : () => setState(() {
                             _isSignUp = !_isSignUp;
                             _error = null;
+                            _aguardandoConfirmacao = null;
                           }),
                   child: Text(
                     _isSignUp
@@ -187,7 +228,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final auth = ref.read(supabaseClientProvider).auth;
     try {
       if (_isSignUp) {
-        await auth.signUp(email: email, password: password);
+        final res = await auth.signUp(
+          email: email,
+          password: password,
+          emailRedirectTo: kEmailRedirectUrl,
+        );
+        // Com "Confirm email" ligado no Supabase, o cadastro NÃO cria
+        // sessão: ela só nasce quando o link do e-mail abre o app.
+        if (res.session == null) {
+          setState(() => _aguardandoConfirmacao = email);
+          return;
+        }
       } else {
         await auth.signInWithPassword(email: email, password: password);
       }
