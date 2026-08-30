@@ -49,4 +49,37 @@ class SupabaseFamilyRepository implements FamilyRepository {
     }
     return family;
   }
+
+  @override
+  Future<List<FamilyMember>> getMembers() async {
+    final rows = await _client.rpc('my_family_members') as List<dynamic>;
+    final members = rows
+        .cast<Map<String, dynamic>>()
+        .map(
+          (r) => FamilyMember(
+            userId: r['user_id'] as String,
+            email: r['email'] as String? ?? '(sem e-mail)',
+            role: r['role'] as String,
+            joinedAt: DateTime.parse(r['joined_at'] as String),
+          ),
+        )
+        .toList()
+      ..sort((a, b) {
+        if (a.isOwner != b.isOwner) return a.isOwner ? -1 : 1;
+        return a.joinedAt.compareTo(b.joinedAt);
+      });
+    return members;
+  }
+
+  @override
+  Future<void> removeMember(String userId) => _client.rpc(
+        'remove_family_member',
+        params: {'target_user_id': userId},
+      );
+
+  @override
+  Future<String> regenerateInviteCode() async {
+    final result = await _client.rpc('regenerate_invite_code');
+    return result as String;
+  }
 }

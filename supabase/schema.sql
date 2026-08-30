@@ -208,6 +208,87 @@ begin
 end;
 $$;
 
+-- Membros da família, com e-mail (auth.users não é legível via RLS normal)
+create or replace function public.my_family_members()
+returns table (
+  family_id  uuid,
+  user_id    uuid,
+  email      text,
+  role       text,
+  joined_at  timestamptz
+)
+language sql
+security definer
+stable
+as $$
+  select fm.family_id, fm.user_id, u.email, fm.role, fm.joined_at
+  from public.family_members fm
+  join auth.users u on u.id = fm.user_id
+  where fm.family_id in (select public.my_family_ids());
+$$;
+
+-- Remove um membro. Só o dono; e o dono não pode remover a si mesmo.
+create or replace function public.remove_family_member(target_user_id uuid)
+returns void
+language plpgsql
+security definer
+as $$
+declare
+  fid uuid;
+  caller_role text;
+begin
+  select family_id, role into fid, caller_role
+  from public.family_members
+  where user_id = auth.uid()
+  limit 1;
+
+  if fid is null then
+    raise exception 'Você não pertence a nenhuma família';
+  end if;
+
+  if caller_role <> 'owner' then
+    raise exception 'Só o dono da família pode remover membros';
+  end if;
+
+  if target_user_id = auth.uid() then
+    raise exception 'O dono não pode remover a si mesmo';
+  end if;
+
+  delete from public.family_members
+  where family_id = fid and user_id = target_user_id;
+end;
+$$;
+
+-- Gera um novo código de convite, invalidando o anterior. Só o dono.
+create or replace function public.regenerate_invite_code()
+returns text
+language plpgsql
+security definer
+as $$
+declare
+  fid uuid;
+  caller_role text;
+  new_code text;
+begin
+  select family_id, role into fid, caller_role
+  from public.family_members
+  where user_id = auth.uid()
+  limit 1;
+
+  if fid is null then
+    raise exception 'Você não pertence a nenhuma família';
+  end if;
+
+  if caller_role <> 'owner' then
+    raise exception 'Só o dono da família pode revogar o código de convite';
+  end if;
+
+  new_code := substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+  update public.families set invite_code = new_code where id = fid;
+  return new_code;
+end;
+$$;
+
 -- ---------- Realtime ----------
 -- Habilita o broadcast de mudanças para o app
 

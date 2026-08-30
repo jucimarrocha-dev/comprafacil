@@ -18,7 +18,7 @@ flutter pub get
 # flutter pub upgrade --major-versions
 
 # 3. Gera o código do banco (Drift)
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
 # 4. Rodar
 flutter run

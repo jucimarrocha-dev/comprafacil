@@ -14,3 +14,16 @@ final familyProvider = FutureProvider<FamilyGroup?>((ref) async {
   if (session == null) return null;
   return ref.watch(familyRepositoryProvider).getMyFamily();
 });
+
+/// Membros da família atual. Lista vazia se não houver família.
+final familyMembersProvider = FutureProvider<List<FamilyMember>>((ref) async {
+  final family = await ref.watch(familyProvider.future);
+  if (family == null) return [];
+  return ref.watch(familyRepositoryProvider).getMembers();
+});
+
+/// Id do usuário logado — usado para decidir se ele é o dono na UI.
+final currentUserIdProvider = Provider<String?>((ref) {
+  ref.watch(sessionProvider);
+  return ref.watch(supabaseClientProvider).auth.currentUser?.id;
+});

@@ -107,6 +107,12 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
   }
 
   Widget _buildFamily(BuildContext context, FamilyGroup family) {
+    final membersAsync = ref.watch(familyMembersProvider);
+    final myId = ref.watch(currentUserIdProvider);
+    final isOwner =
+        membersAsync.value?.any((m) => m.userId == myId && m.isOwner) ??
+            false;
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -157,6 +163,78 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (isOwner) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : _regenerateCode,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Gerar novo código'),
+                  ),
+                  Text(
+                    'O código atual deixa de funcionar assim que você gerar '
+                    'um novo.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Membros', style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(top: 4),
+          child: membersAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, _) => Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Não foi possível carregar os membros: $e'),
+            ),
+            data: (members) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final member in members)
+                  ListTile(
+                    leading: CircleAvatar(
+                      child: Text(
+                        member.email.isNotEmpty
+                            ? member.email[0].toUpperCase()
+                            : '?',
+                      ),
+                    ),
+                    title: Text(
+                      member.userId == myId
+                          ? '${member.email} (você)'
+                          : member.email,
+                    ),
+                    subtitle: Text(member.isOwner ? 'Dono' : 'Membro'),
+                    trailing: canRemoveMember(
+                      viewerIsOwner: isOwner,
+                      viewerId: myId ?? '',
+                      targetId: member.userId,
+                    )
+                        ? IconButton(
+                            tooltip: 'Remover da família',
+                            icon: const Icon(Icons.person_remove_outlined),
+                            onPressed:
+                                _loading ? null : () => _removeMember(member),
+                          )
+                        : null,
+                  ),
               ],
             ),
           ),
@@ -188,11 +266,68 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     await _run(() => ref.read(familyRepositoryProvider).joinFamily(code));
   }
 
+  Future<void> _removeMember(FamilyMember member) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Remover membro'),
+            content: Text(
+              'Remover ${member.email} da família? A pessoa perde acesso '
+              'imediato às listas, ao estoque e ao histórico de preços.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Remover'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
+    await _run(
+      () => ref.read(familyRepositoryProvider).removeMember(member.userId),
+    );
+  }
+
+  Future<void> _regenerateCode() async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Gerar novo código'),
+            content: const Text(
+              'O código de convite atual deixa de funcionar imediatamente. '
+              'Quem ainda não entrou com ele vai precisar do novo código.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Gerar novo código'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
+    await _run(
+      () => ref.read(familyRepositoryProvider).regenerateInviteCode(),
+    );
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _loading = true);
     try {
       await action();
       ref.invalidate(familyProvider);
+      ref.invalidate(familyMembersProvider);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

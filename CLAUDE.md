@@ -6,7 +6,7 @@ App Flutter de lista de compras com controle de gastos, estoque doméstico e (fu
 
 ```bash
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # gera código do Drift (*.g.dart)
+dart run build_runner build                                # gera código do Drift (*.g.dart)
 flutter run                                                # rodar no device/emulador
 flutter test
 flutter analyze
