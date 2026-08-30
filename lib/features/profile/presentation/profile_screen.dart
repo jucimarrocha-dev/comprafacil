@@ -46,9 +46,64 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
           ),
-          if (session == null)
+          if (session == null) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onErrorContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Desinstalar o app apaga estes dados',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onErrorContainer,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Sem conta, suas listas e seu histórico ficam só '
+                        'neste aparelho — sem backup automático. Exporte '
+                        'um backup em JSON de vez em quando para não '
+                        'perder nada.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color:
+                                  Theme.of(context).colorScheme.onErrorContainer,
+                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _exportBackup,
+                        icon: const Icon(Icons.save_alt),
+                        label: const Text('Exportar backup agora'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
               child: FilledButton.icon(
                 onPressed: () =>
                     ref.read(offlineModeProvider.notifier).set(false),
@@ -56,6 +111,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 label: const Text('Entrar / criar conta'),
               ),
             ),
+          ],
           if (session != null) ...[
             ListTile(
               leading: const Icon(Icons.family_restroom_outlined),
@@ -146,6 +202,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _exportBackup() async {
+    final path =
+        await BackupService(ref.read(appDatabaseProvider)).exportToJson();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Backup salvo em:\n$path'),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    }
   }
 
   Future<void> _restoreBackup() async {

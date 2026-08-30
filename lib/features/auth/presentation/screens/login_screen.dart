@@ -175,10 +175,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
                 const Divider(height: 32),
                 OutlinedButton.icon(
-                  onPressed: _loading
-                      ? null
-                      : () =>
-                          ref.read(offlineModeProvider.notifier).set(true),
+                  onPressed: _loading ? null : _useOffline,
                   icon: const Icon(Icons.cloud_off_outlined),
                   label: const Text('Usar sem conta (só neste aparelho)'),
                 ),
@@ -195,6 +192,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       !kIsWeb &&
       (Platform.isAndroid || Platform.isIOS) &&
       Env.googleWebClientId.isNotEmpty;
+
+  Future<void> _useOffline() async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Usar sem conta'),
+            content: const Text(
+              'Suas listas, estoque e preços ficam só neste aparelho — sem '
+              'backup automático e sem sincronizar com mais ninguém. '
+              'Desinstalar o app apaga tudo permanentemente.\n\n'
+              'Você pode exportar um backup em JSON a qualquer momento '
+              '(menu ⋮ → Exportar backup) para não perder os dados.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Continuar sem conta'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (confirmed) {
+      ref.read(offlineModeProvider.notifier).set(true);
+    }
+  }
 
   Future<void> _googleLogin() async {
     setState(() {
