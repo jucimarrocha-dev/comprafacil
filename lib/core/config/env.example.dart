@@ -11,6 +11,9 @@ abstract final class Env {
   static const googleWebClientId = '';
 
   /// DSN do Sentry (crash reporting) — sentry.io, plano grátis.
-  /// Vazio = desativado.
-  static const sentryDsn = '';
+  /// Vazio = desativado. DSN é feito pra ser público (mesma lógica da
+  /// chave anônima do Supabase acima): protege por regra do servidor,
+  /// não por segredo.
+  static const sentryDsn =
+      'https://71a0394fdb4f511ec6cb75f87c28c19d@o4512002933522432.ingest.us.sentry.io/4512002943942656';
 }
