@@ -17,13 +17,22 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// minSdk 23 (Android 6) de propósito, para não derrubar quem ainda está
-// nele — o camera-core exige 23+ e o Gradle só avisa abaixo de 24.
+// minSdk 24 (Android 7) — subiu de 23 quando o geolocator entrou (Fase 2
+// do roteiro: sugerir o mercado pela localização). geolocator_android não
+// fixa um minSdk próprio, herda flutter.minSdkVersion — que no Flutter
+// 3.47.1 já é 24 — então TODA versão do pacote esbarra nesse teto, não
+// só a mais recente. Manter minSdk abaixo disso quebra o merge do
+// manifest na build (era exatamente o erro que o CI pegou).
+//
+// Decisão consciente, não default: quem estiver em Android 6 ou anterior
+// deixa de conseguir instalar o app a partir desta versão.
 //
 // Fica numa variável porque o migrator do Flutter reescreve
-// `minSdk = <número>` para `flutter.minSdkVersion` (= 24) em TODO
-// `flutter run`, desfazendo a decisão silenciosamente.
-val appMinSdk = 23
+// `minSdk = <número>` para `flutter.minSdkVersion` em TODO `flutter run`
+// — hoje os dois valores coincidem, mas isso muda quando o Flutter
+// atualizar de novo, e essa variável existe pra essa mudança precisar
+// ser deliberada, não silenciosa.
+val appMinSdk = 24
 
 android {
     namespace = "com.jucimar.comprafacil"
