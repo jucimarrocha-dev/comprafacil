@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../scanner/data/open_food_facts_service.dart';
 import '../../../scanner/presentation/scanner_screen.dart';
+import '../../domain/shopping_list_repository.dart';
 import '../providers.dart';
 
 /// Bottom sheet para adicionar item, com autocomplete por histórico.
@@ -44,6 +47,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   String? _scannedBrand;
   double? _scannedPackageQuantity;
   String? _scannedPackageUnit;
+  String? _scannedImageUrl;
   String? _infoMessage; // feedback exibido dentro do sheet
   TextEditingController? _nameFieldController;
 
@@ -303,6 +307,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           _categoryId = info.categoryId;
           _scannedPackageQuantity = info.packageQuantity;
           _scannedPackageUnit = info.packageUnit;
+          _scannedImageUrl = info.imageUrl;
           _nameFieldController?.text = info.name;
         });
       } else if (mounted) {
@@ -372,6 +377,38 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           packageQuantity: _scannedPackageQuantity,
           packageUnit: _scannedPackageUnit,
         );
+
+    // Não espera a foto: o item já está salvo, a foto é um complemento
+    // que chega depois (ou nunca, se a rede falhar — sem problema). Lê o
+    // repositório AGORA, com o widget ainda montado — o resto do trabalho
+    // roda depois do pop, quando `ref` já não é mais seguro de usar.
+    if (_scannedImageUrl != null && _scannedBarcode != null) {
+      final repo = ref.read(productRepositoryProvider);
+      unawaited(_attachOffPhoto(repo, _scannedImageUrl!, _scannedBarcode!));
+    }
+
     if (mounted) Navigator.pop(context);
+  }
+
+  /// Baixa a foto da Open Food Facts e grava no produto — só se ele ainda
+  /// não tiver foto (nunca substitui uma foto que o usuário já escolheu).
+  static Future<void> _attachOffPhoto(
+    ProductRepository repo,
+    String imageUrl,
+    String barcode,
+  ) async {
+    final product = await repo.byBarcode(barcode);
+    if (product == null || product.photoPath != null) return;
+
+    final bytes = await OpenFoodFactsService.downloadImage(imageUrl);
+    if (bytes == null) return;
+
+    final docs = await getApplicationDocumentsDirectory();
+    final photosDir = Directory('${docs.path}/product_photos');
+    if (!photosDir.existsSync()) photosDir.createSync(recursive: true);
+    final dest = '${photosDir.path}/${product.id}.jpg';
+    await File(dest).writeAsBytes(bytes);
+
+    await repo.updateProduct(product.id, photoPath: dest);
   }
 }
