@@ -5,6 +5,7 @@ part of 'reminder_dao.dart';
 // ignore_for_file: type=lint
 mixin _$ReminderDaoMixin on DatabaseAccessor<AppDatabase> {
   $RemindersTable get reminders => attachedDatabase.reminders;
+  $StoresTable get stores => attachedDatabase.stores;
   $ShoppingListsTable get shoppingLists => attachedDatabase.shoppingLists;
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
@@ -17,6 +18,8 @@ class ReminderDaoManager {
   ReminderDaoManager(this._db);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db.attachedDatabase, _db.reminders);
+  $$StoresTableTableManager get stores =>
+      $$StoresTableTableManager(_db.attachedDatabase, _db.stores);
   $$ShoppingListsTableTableManager get shoppingLists =>
       $$ShoppingListsTableTableManager(_db.attachedDatabase, _db.shoppingLists);
   $$CategoriesTableTableManager get categories =>

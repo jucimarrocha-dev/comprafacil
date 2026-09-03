@@ -54,11 +54,29 @@ create table public.products (
   deleted_at   timestamptz
 );
 
+-- Mercado como entidade — não mais só um nome digitado. CNPJ e lat/lng
+-- chegam quando o app detecta o mercado pela localização; até lá ficam
+-- null, e o mercado existe só com o nome.
+create table public.stores (
+  id         uuid primary key,
+  family_id  uuid not null references public.families (id) on delete cascade,
+  name       text not null,
+  chain      text,
+  address    text,
+  cnpj       text,
+  lat        numeric,
+  lng        numeric,
+  created_at timestamptz not null,
+  updated_at timestamptz not null,
+  deleted_at timestamptz
+);
+
 create table public.shopping_lists (
   id           uuid primary key,
   family_id    uuid not null references public.families (id) on delete cascade,
   name         text not null,
   budget       numeric,
+  store_id     uuid references public.stores (id),
   status       int not null default 0,  -- 0 planning | 1 shopping | 2 done | 3 archived
   created_at   timestamptz not null,
   updated_at   timestamptz not null,
@@ -97,6 +115,7 @@ create table public.price_records (
   product_id uuid not null,
   price      numeric not null,
   store_name text,
+  store_id   uuid references public.stores (id),
   -- date = data DA COMPRA (pode ser retroativa).
   -- updated_at = cursor do sync. São coisas diferentes: usar `date` como
   -- cursor fazia lançamento retroativo nunca descer nos outros aparelhos.
@@ -115,6 +134,7 @@ create table public.monthly_budgets (
 
 -- Índices para o pull incremental (where updated_at > last_sync)
 create index on public.products (family_id, updated_at);
+create index on public.stores (family_id, updated_at);
 create index on public.shopping_lists (family_id, updated_at);
 create index on public.list_items (family_id, updated_at);
 create index on public.inventory_items (family_id, updated_at);
@@ -128,6 +148,7 @@ alter table public.families        enable row level security;
 alter table public.family_members  enable row level security;
 alter table public.categories      enable row level security;
 alter table public.products        enable row level security;
+alter table public.stores          enable row level security;
 alter table public.shopping_lists  enable row level security;
 alter table public.list_items      enable row level security;
 alter table public.inventory_items enable row level security;
@@ -161,7 +182,7 @@ do $$
 declare t text;
 begin
   foreach t in array array[
-    'categories','products','shopping_lists','list_items',
+    'categories','products','stores','shopping_lists','list_items',
     'inventory_items','price_records','monthly_budgets'
   ] loop
     execute format(

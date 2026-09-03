@@ -64,13 +64,42 @@ void main() {
     expect(list!.status, ListStatus.done);
     expect(list.storeName, 'Atacadão');
     expect(list.completedAt, isNotNull);
+    expect(list.storeId, isNotNull);
 
     final history = await productRepo.priceHistory(entry.product.id);
     expect(history.single.price, 7.5);
     expect(history.single.storeName, 'Atacadão');
+    expect(history.single.storeId, list.storeId);
+
+    final store = await db.storeDao.byName('Atacadão');
+    expect(store, isNotNull);
+    expect(store!.id, list.storeId);
 
     final stock = await db.inventoryDao.byProduct(entry.product.id);
     expect(stock!.quantity, 2);
+  });
+
+  test('duas compras no mesmo mercado reusam o mesmo Store (sem duplicar)',
+      () async {
+    final list1 = await repo.createList(name: 'Compra 1');
+    await repo.addItem(listId: list1, productName: 'Feijão');
+    final item1 = (await repo.watchItems(list1).first).single;
+    await repo.toggleItem(item1.item.id, checked: true, unitPrice: 8);
+    await repo.completeList(list1, storeName: 'Atacadão');
+
+    final list2 = await repo.createList(name: 'Compra 2');
+    await repo.addItem(listId: list2, productName: 'Açúcar');
+    final item2 = (await repo.watchItems(list2).first).single;
+    await repo.toggleItem(item2.item.id, checked: true, unitPrice: 5);
+    // Grafia diferente: maiúscula e espaço nas pontas — mesmo mercado.
+    await repo.completeList(list2, storeName: ' atacadão ');
+
+    final l1 = await db.shoppingListDao.getList(list1);
+    final l2 = await db.shoppingListDao.getList(list2);
+    expect(l1!.storeId, l2!.storeId);
+
+    final todasAsLojas = await db.select(db.stores).get();
+    expect(todasAsLojas, hasLength(1));
   });
 
   test('remover é soft delete e restaurar desfaz', () async {

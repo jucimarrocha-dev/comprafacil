@@ -6,6 +6,7 @@ import 'daos/inventory_dao.dart';
 import 'daos/product_dao.dart';
 import 'daos/reminder_dao.dart';
 import 'daos/shopping_list_dao.dart';
+import 'daos/store_dao.dart';
 import 'tables.dart';
 
 export 'tables.dart';
@@ -16,6 +17,7 @@ part 'app_database.g.dart';
   tables: [
     Categories,
     Products,
+    Stores,
     ShoppingLists,
     ListItems,
     InventoryItems,
@@ -23,7 +25,14 @@ part 'app_database.g.dart';
     MonthlyBudgets,
     Reminders,
   ],
-  daos: [ShoppingListDao, ProductDao, InventoryDao, BudgetDao, ReminderDao],
+  daos: [
+    ShoppingListDao,
+    ProductDao,
+    InventoryDao,
+    BudgetDao,
+    ReminderDao,
+    StoreDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'comprafacil'));
@@ -32,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,6 +98,15 @@ class AppDatabase extends _$AppDatabase {
             // v9: tamanho da embalagem (preço por kg/L no comparador).
             await m.addColumn(products, products.packageQuantity);
             await m.addColumn(products, products.packageUnit);
+          }
+          if (from < 10) {
+            // v10: mercado vira entidade (nome, rede, CNPJ, lat/lng) em vez
+            // de só um texto digitado. storeName continua existindo —
+            // compras antigas não ganham storeId retroativamente aqui
+            // (isso é consolidação, um passo à parte).
+            await m.createTable(stores);
+            await m.addColumn(shoppingLists, shoppingLists.storeId);
+            await m.addColumn(priceRecords, priceRecords.storeId);
           }
         },
       );

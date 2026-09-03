@@ -4,6 +4,7 @@ part of 'shopping_list_dao.dart';
 
 // ignore_for_file: type=lint
 mixin _$ShoppingListDaoMixin on DatabaseAccessor<AppDatabase> {
+  $StoresTable get stores => attachedDatabase.stores;
   $ShoppingListsTable get shoppingLists => attachedDatabase.shoppingLists;
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
@@ -15,6 +16,8 @@ mixin _$ShoppingListDaoMixin on DatabaseAccessor<AppDatabase> {
 class ShoppingListDaoManager {
   final _$ShoppingListDaoMixin _db;
   ShoppingListDaoManager(this._db);
+  $$StoresTableTableManager get stores =>
+      $$StoresTableTableManager(_db.attachedDatabase, _db.stores);
   $$ShoppingListsTableTableManager get shoppingLists =>
       $$ShoppingListsTableTableManager(_db.attachedDatabase, _db.shoppingLists);
   $$CategoriesTableTableManager get categories =>

@@ -967,6 +967,543 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   }
 }
 
+class $StoresTable extends Stores with TableInfo<$StoresTable, Store> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StoresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+      'id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _chainMeta = const VerificationMeta('chain');
+  @override
+  late final GeneratedColumn<String> chain = GeneratedColumn<String>(
+      'chain', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _addressMeta =
+      const VerificationMeta('address');
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+      'address', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _cnpjMeta = const VerificationMeta('cnpj');
+  @override
+  late final GeneratedColumn<String> cnpj = GeneratedColumn<String>(
+      'cnpj', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _latMeta = const VerificationMeta('lat');
+  @override
+  late final GeneratedColumn<double> lat = GeneratedColumn<double>(
+      'lat', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _lngMeta = const VerificationMeta('lng');
+  @override
+  late final GeneratedColumn<double> lng = GeneratedColumn<double>(
+      'lng', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _isDirtyMeta =
+      const VerificationMeta('isDirty');
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+      'is_dirty', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_dirty" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        name,
+        chain,
+        address,
+        cnpj,
+        lat,
+        lng,
+        createdAt,
+        updatedAt,
+        deletedAt,
+        isDirty
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stores';
+  @override
+  VerificationContext validateIntegrity(Insertable<Store> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('chain')) {
+      context.handle(
+          _chainMeta, chain.isAcceptableOrUnknown(data['chain']!, _chainMeta));
+    }
+    if (data.containsKey('address')) {
+      context.handle(_addressMeta,
+          address.isAcceptableOrUnknown(data['address']!, _addressMeta));
+    }
+    if (data.containsKey('cnpj')) {
+      context.handle(
+          _cnpjMeta, cnpj.isAcceptableOrUnknown(data['cnpj']!, _cnpjMeta));
+    }
+    if (data.containsKey('lat')) {
+      context.handle(
+          _latMeta, lat.isAcceptableOrUnknown(data['lat']!, _latMeta));
+    }
+    if (data.containsKey('lng')) {
+      context.handle(
+          _lngMeta, lng.isAcceptableOrUnknown(data['lng']!, _lngMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(_isDirtyMeta,
+          isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Store map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Store(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      chain: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}chain']),
+      address: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address']),
+      cnpj: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cnpj']),
+      lat: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}lat']),
+      lng: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}lng']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      isDirty: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_dirty'])!,
+    );
+  }
+
+  @override
+  $StoresTable createAlias(String alias) {
+    return $StoresTable(attachedDatabase, alias);
+  }
+}
+
+class Store extends DataClass implements Insertable<Store> {
+  final String id;
+  final String name;
+  final String? chain;
+  final String? address;
+  final String? cnpj;
+  final double? lat;
+  final double? lng;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final bool isDirty;
+  const Store(
+      {required this.id,
+      required this.name,
+      this.chain,
+      this.address,
+      this.cnpj,
+      this.lat,
+      this.lng,
+      required this.createdAt,
+      required this.updatedAt,
+      this.deletedAt,
+      required this.isDirty});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || chain != null) {
+      map['chain'] = Variable<String>(chain);
+    }
+    if (!nullToAbsent || address != null) {
+      map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || cnpj != null) {
+      map['cnpj'] = Variable<String>(cnpj);
+    }
+    if (!nullToAbsent || lat != null) {
+      map['lat'] = Variable<double>(lat);
+    }
+    if (!nullToAbsent || lng != null) {
+      map['lng'] = Variable<double>(lng);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    return map;
+  }
+
+  StoresCompanion toCompanion(bool nullToAbsent) {
+    return StoresCompanion(
+      id: Value(id),
+      name: Value(name),
+      chain:
+          chain == null && nullToAbsent ? const Value.absent() : Value(chain),
+      address: address == null && nullToAbsent
+          ? const Value.absent()
+          : Value(address),
+      cnpj: cnpj == null && nullToAbsent ? const Value.absent() : Value(cnpj),
+      lat: lat == null && nullToAbsent ? const Value.absent() : Value(lat),
+      lng: lng == null && nullToAbsent ? const Value.absent() : Value(lng),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      isDirty: Value(isDirty),
+    );
+  }
+
+  factory Store.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Store(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      chain: serializer.fromJson<String?>(json['chain']),
+      address: serializer.fromJson<String?>(json['address']),
+      cnpj: serializer.fromJson<String?>(json['cnpj']),
+      lat: serializer.fromJson<double?>(json['lat']),
+      lng: serializer.fromJson<double?>(json['lng']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'chain': serializer.toJson<String?>(chain),
+      'address': serializer.toJson<String?>(address),
+      'cnpj': serializer.toJson<String?>(cnpj),
+      'lat': serializer.toJson<double?>(lat),
+      'lng': serializer.toJson<double?>(lng),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'isDirty': serializer.toJson<bool>(isDirty),
+    };
+  }
+
+  Store copyWith(
+          {String? id,
+          String? name,
+          Value<String?> chain = const Value.absent(),
+          Value<String?> address = const Value.absent(),
+          Value<String?> cnpj = const Value.absent(),
+          Value<double?> lat = const Value.absent(),
+          Value<double?> lng = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          bool? isDirty}) =>
+      Store(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        chain: chain.present ? chain.value : this.chain,
+        address: address.present ? address.value : this.address,
+        cnpj: cnpj.present ? cnpj.value : this.cnpj,
+        lat: lat.present ? lat.value : this.lat,
+        lng: lng.present ? lng.value : this.lng,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        isDirty: isDirty ?? this.isDirty,
+      );
+  Store copyWithCompanion(StoresCompanion data) {
+    return Store(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      chain: data.chain.present ? data.chain.value : this.chain,
+      address: data.address.present ? data.address.value : this.address,
+      cnpj: data.cnpj.present ? data.cnpj.value : this.cnpj,
+      lat: data.lat.present ? data.lat.value : this.lat,
+      lng: data.lng.present ? data.lng.value : this.lng,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Store(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('chain: $chain, ')
+          ..write('address: $address, ')
+          ..write('cnpj: $cnpj, ')
+          ..write('lat: $lat, ')
+          ..write('lng: $lng, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isDirty: $isDirty')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, chain, address, cnpj, lat, lng,
+      createdAt, updatedAt, deletedAt, isDirty);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Store &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.chain == this.chain &&
+          other.address == this.address &&
+          other.cnpj == this.cnpj &&
+          other.lat == this.lat &&
+          other.lng == this.lng &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.isDirty == this.isDirty);
+}
+
+class StoresCompanion extends UpdateCompanion<Store> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> chain;
+  final Value<String?> address;
+  final Value<String?> cnpj;
+  final Value<double?> lat;
+  final Value<double?> lng;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<bool> isDirty;
+  final Value<int> rowid;
+  const StoresCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.chain = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cnpj = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lng = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StoresCompanion.insert({
+    required String id,
+    required String name,
+    this.chain = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cnpj = const Value.absent(),
+    this.lat = const Value.absent(),
+    this.lng = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : id = Value(id),
+        name = Value(name),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt);
+  static Insertable<Store> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? chain,
+    Expression<String>? address,
+    Expression<String>? cnpj,
+    Expression<double>? lat,
+    Expression<double>? lng,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<bool>? isDirty,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (chain != null) 'chain': chain,
+      if (address != null) 'address': address,
+      if (cnpj != null) 'cnpj': cnpj,
+      if (lat != null) 'lat': lat,
+      if (lng != null) 'lng': lng,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StoresCompanion copyWith(
+      {Value<String>? id,
+      Value<String>? name,
+      Value<String?>? chain,
+      Value<String?>? address,
+      Value<String?>? cnpj,
+      Value<double?>? lat,
+      Value<double?>? lng,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt,
+      Value<DateTime?>? deletedAt,
+      Value<bool>? isDirty,
+      Value<int>? rowid}) {
+    return StoresCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      chain: chain ?? this.chain,
+      address: address ?? this.address,
+      cnpj: cnpj ?? this.cnpj,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      isDirty: isDirty ?? this.isDirty,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (chain.present) {
+      map['chain'] = Variable<String>(chain.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (cnpj.present) {
+      map['cnpj'] = Variable<String>(cnpj.value);
+    }
+    if (lat.present) {
+      map['lat'] = Variable<double>(lat.value);
+    }
+    if (lng.present) {
+      map['lng'] = Variable<double>(lng.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoresCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('chain: $chain, ')
+          ..write('address: $address, ')
+          ..write('cnpj: $cnpj, ')
+          ..write('lat: $lat, ')
+          ..write('lng: $lng, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ShoppingListsTable extends ShoppingLists
     with TableInfo<$ShoppingListsTable, ShoppingList> {
   @override
@@ -994,6 +1531,15 @@ class $ShoppingListsTable extends ShoppingLists
   late final GeneratedColumn<String> storeName = GeneratedColumn<String>(
       'store_name', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _storeIdMeta =
+      const VerificationMeta('storeId');
+  @override
+  late final GeneratedColumn<String> storeId = GeneratedColumn<String>(
+      'store_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES stores (id)'));
   @override
   late final GeneratedColumnWithTypeConverter<ListStatus, int> status =
       GeneratedColumn<int>('status', aliasedName, false,
@@ -1041,6 +1587,7 @@ class $ShoppingListsTable extends ShoppingLists
         name,
         budget,
         storeName,
+        storeId,
         status,
         createdAt,
         updatedAt,
@@ -1076,6 +1623,10 @@ class $ShoppingListsTable extends ShoppingLists
     if (data.containsKey('store_name')) {
       context.handle(_storeNameMeta,
           storeName.isAcceptableOrUnknown(data['store_name']!, _storeNameMeta));
+    }
+    if (data.containsKey('store_id')) {
+      context.handle(_storeIdMeta,
+          storeId.isAcceptableOrUnknown(data['store_id']!, _storeIdMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1120,6 +1671,8 @@ class $ShoppingListsTable extends ShoppingLists
           .read(DriftSqlType.double, data['${effectivePrefix}budget']),
       storeName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}store_name']),
+      storeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store_id']),
       status: $ShoppingListsTable.$converterstatus.fromSql(attachedDatabase
           .typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}status'])!),
@@ -1153,7 +1706,10 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
   final double? budget;
 
   /// Mercado onde a compra foi feita (perguntado ao concluir).
+  /// storeName é o texto digitado (mantido para compras antigas); storeId
+  /// referencia o mercado real quando ele foi identificado/criado.
   final String? storeName;
+  final String? storeId;
   final ListStatus status;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1165,6 +1721,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       required this.name,
       this.budget,
       this.storeName,
+      this.storeId,
       required this.status,
       required this.createdAt,
       required this.updatedAt,
@@ -1181,6 +1738,9 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
     }
     if (!nullToAbsent || storeName != null) {
       map['store_name'] = Variable<String>(storeName);
+    }
+    if (!nullToAbsent || storeId != null) {
+      map['store_id'] = Variable<String>(storeId);
     }
     {
       map['status'] =
@@ -1207,6 +1767,9 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       storeName: storeName == null && nullToAbsent
           ? const Value.absent()
           : Value(storeName),
+      storeId: storeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storeId),
       status: Value(status),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1228,6 +1791,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       name: serializer.fromJson<String>(json['name']),
       budget: serializer.fromJson<double?>(json['budget']),
       storeName: serializer.fromJson<String?>(json['storeName']),
+      storeId: serializer.fromJson<String?>(json['storeId']),
       status: $ShoppingListsTable.$converterstatus
           .fromJson(serializer.fromJson<int>(json['status'])),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -1245,6 +1809,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       'name': serializer.toJson<String>(name),
       'budget': serializer.toJson<double?>(budget),
       'storeName': serializer.toJson<String?>(storeName),
+      'storeId': serializer.toJson<String?>(storeId),
       'status': serializer
           .toJson<int>($ShoppingListsTable.$converterstatus.toJson(status)),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -1260,6 +1825,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           String? name,
           Value<double?> budget = const Value.absent(),
           Value<String?> storeName = const Value.absent(),
+          Value<String?> storeId = const Value.absent(),
           ListStatus? status,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -1271,6 +1837,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
         name: name ?? this.name,
         budget: budget.present ? budget.value : this.budget,
         storeName: storeName.present ? storeName.value : this.storeName,
+        storeId: storeId.present ? storeId.value : this.storeId,
         status: status ?? this.status,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -1284,6 +1851,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
       name: data.name.present ? data.name.value : this.name,
       budget: data.budget.present ? data.budget.value : this.budget,
       storeName: data.storeName.present ? data.storeName.value : this.storeName,
+      storeId: data.storeId.present ? data.storeId.value : this.storeId,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1301,6 +1869,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           ..write('name: $name, ')
           ..write('budget: $budget, ')
           ..write('storeName: $storeName, ')
+          ..write('storeId: $storeId, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1312,7 +1881,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, budget, storeName, status,
+  int get hashCode => Object.hash(id, name, budget, storeName, storeId, status,
       createdAt, updatedAt, completedAt, deletedAt, isDirty);
   @override
   bool operator ==(Object other) =>
@@ -1322,6 +1891,7 @@ class ShoppingList extends DataClass implements Insertable<ShoppingList> {
           other.name == this.name &&
           other.budget == this.budget &&
           other.storeName == this.storeName &&
+          other.storeId == this.storeId &&
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1335,6 +1905,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
   final Value<String> name;
   final Value<double?> budget;
   final Value<String?> storeName;
+  final Value<String?> storeId;
   final Value<ListStatus> status;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1347,6 +1918,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     this.name = const Value.absent(),
     this.budget = const Value.absent(),
     this.storeName = const Value.absent(),
+    this.storeId = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1360,6 +1932,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     required String name,
     this.budget = const Value.absent(),
     this.storeName = const Value.absent(),
+    this.storeId = const Value.absent(),
     this.status = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -1376,6 +1949,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     Expression<String>? name,
     Expression<double>? budget,
     Expression<String>? storeName,
+    Expression<String>? storeId,
     Expression<int>? status,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1389,6 +1963,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       if (name != null) 'name': name,
       if (budget != null) 'budget': budget,
       if (storeName != null) 'store_name': storeName,
+      if (storeId != null) 'store_id': storeId,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1404,6 +1979,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       Value<String>? name,
       Value<double?>? budget,
       Value<String?>? storeName,
+      Value<String?>? storeId,
       Value<ListStatus>? status,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -1416,6 +1992,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
       name: name ?? this.name,
       budget: budget ?? this.budget,
       storeName: storeName ?? this.storeName,
+      storeId: storeId ?? this.storeId,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1440,6 +2017,9 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
     }
     if (storeName.present) {
       map['store_name'] = Variable<String>(storeName.value);
+    }
+    if (storeId.present) {
+      map['store_id'] = Variable<String>(storeId.value);
     }
     if (status.present) {
       map['status'] = Variable<int>(
@@ -1473,6 +2053,7 @@ class ShoppingListsCompanion extends UpdateCompanion<ShoppingList> {
           ..write('name: $name, ')
           ..write('budget: $budget, ')
           ..write('storeName: $storeName, ')
+          ..write('storeId: $storeId, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -2494,6 +3075,15 @@ class $PriceRecordsTable extends PriceRecords
   late final GeneratedColumn<String> storeName = GeneratedColumn<String>(
       'store_name', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _storeIdMeta =
+      const VerificationMeta('storeId');
+  @override
+  late final GeneratedColumn<String> storeId = GeneratedColumn<String>(
+      'store_id', aliasedName, true,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES stores (id)'));
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
@@ -2517,7 +3107,7 @@ class $PriceRecordsTable extends PriceRecords
       defaultValue: const Constant(true));
   @override
   List<GeneratedColumn> get $columns =>
-      [id, productId, price, storeName, date, updatedAt, isDirty];
+      [id, productId, price, storeName, storeId, date, updatedAt, isDirty];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2548,6 +3138,10 @@ class $PriceRecordsTable extends PriceRecords
     if (data.containsKey('store_name')) {
       context.handle(_storeNameMeta,
           storeName.isAcceptableOrUnknown(data['store_name']!, _storeNameMeta));
+    }
+    if (data.containsKey('store_id')) {
+      context.handle(_storeIdMeta,
+          storeId.isAcceptableOrUnknown(data['store_id']!, _storeIdMeta));
     }
     if (data.containsKey('date')) {
       context.handle(
@@ -2580,6 +3174,8 @@ class $PriceRecordsTable extends PriceRecords
           .read(DriftSqlType.double, data['${effectivePrefix}price'])!,
       storeName: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}store_name']),
+      storeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}store_id']),
       date: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -2600,6 +3196,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
   final String productId;
   final double price;
   final String? storeName;
+  final String? storeId;
 
   /// Data DA COMPRA (dado de negócio, pode ser retroativa).
   final DateTime date;
@@ -2615,6 +3212,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       required this.productId,
       required this.price,
       this.storeName,
+      this.storeId,
       required this.date,
       this.updatedAt,
       required this.isDirty});
@@ -2626,6 +3224,9 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
     map['price'] = Variable<double>(price);
     if (!nullToAbsent || storeName != null) {
       map['store_name'] = Variable<String>(storeName);
+    }
+    if (!nullToAbsent || storeId != null) {
+      map['store_id'] = Variable<String>(storeId);
     }
     map['date'] = Variable<DateTime>(date);
     if (!nullToAbsent || updatedAt != null) {
@@ -2643,6 +3244,9 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       storeName: storeName == null && nullToAbsent
           ? const Value.absent()
           : Value(storeName),
+      storeId: storeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storeId),
       date: Value(date),
       updatedAt: updatedAt == null && nullToAbsent
           ? const Value.absent()
@@ -2659,6 +3263,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       productId: serializer.fromJson<String>(json['productId']),
       price: serializer.fromJson<double>(json['price']),
       storeName: serializer.fromJson<String?>(json['storeName']),
+      storeId: serializer.fromJson<String?>(json['storeId']),
       date: serializer.fromJson<DateTime>(json['date']),
       updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
@@ -2672,6 +3277,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       'productId': serializer.toJson<String>(productId),
       'price': serializer.toJson<double>(price),
       'storeName': serializer.toJson<String?>(storeName),
+      'storeId': serializer.toJson<String?>(storeId),
       'date': serializer.toJson<DateTime>(date),
       'updatedAt': serializer.toJson<DateTime?>(updatedAt),
       'isDirty': serializer.toJson<bool>(isDirty),
@@ -2683,6 +3289,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           String? productId,
           double? price,
           Value<String?> storeName = const Value.absent(),
+          Value<String?> storeId = const Value.absent(),
           DateTime? date,
           Value<DateTime?> updatedAt = const Value.absent(),
           bool? isDirty}) =>
@@ -2691,6 +3298,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
         productId: productId ?? this.productId,
         price: price ?? this.price,
         storeName: storeName.present ? storeName.value : this.storeName,
+        storeId: storeId.present ? storeId.value : this.storeId,
         date: date ?? this.date,
         updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
         isDirty: isDirty ?? this.isDirty,
@@ -2701,6 +3309,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
       productId: data.productId.present ? data.productId.value : this.productId,
       price: data.price.present ? data.price.value : this.price,
       storeName: data.storeName.present ? data.storeName.value : this.storeName,
+      storeId: data.storeId.present ? data.storeId.value : this.storeId,
       date: data.date.present ? data.date.value : this.date,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
@@ -2714,6 +3323,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           ..write('productId: $productId, ')
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
+          ..write('storeId: $storeId, ')
           ..write('date: $date, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty')
@@ -2722,8 +3332,8 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, productId, price, storeName, date, updatedAt, isDirty);
+  int get hashCode => Object.hash(
+      id, productId, price, storeName, storeId, date, updatedAt, isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2732,6 +3342,7 @@ class PriceRecord extends DataClass implements Insertable<PriceRecord> {
           other.productId == this.productId &&
           other.price == this.price &&
           other.storeName == this.storeName &&
+          other.storeId == this.storeId &&
           other.date == this.date &&
           other.updatedAt == this.updatedAt &&
           other.isDirty == this.isDirty);
@@ -2742,6 +3353,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
   final Value<String> productId;
   final Value<double> price;
   final Value<String?> storeName;
+  final Value<String?> storeId;
   final Value<DateTime> date;
   final Value<DateTime?> updatedAt;
   final Value<bool> isDirty;
@@ -2751,6 +3363,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     this.productId = const Value.absent(),
     this.price = const Value.absent(),
     this.storeName = const Value.absent(),
+    this.storeId = const Value.absent(),
     this.date = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
@@ -2761,6 +3374,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     required String productId,
     required double price,
     this.storeName = const Value.absent(),
+    this.storeId = const Value.absent(),
     required DateTime date,
     this.updatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
@@ -2774,6 +3388,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     Expression<String>? productId,
     Expression<double>? price,
     Expression<String>? storeName,
+    Expression<String>? storeId,
     Expression<DateTime>? date,
     Expression<DateTime>? updatedAt,
     Expression<bool>? isDirty,
@@ -2784,6 +3399,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       if (productId != null) 'product_id': productId,
       if (price != null) 'price': price,
       if (storeName != null) 'store_name': storeName,
+      if (storeId != null) 'store_id': storeId,
       if (date != null) 'date': date,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (isDirty != null) 'is_dirty': isDirty,
@@ -2796,6 +3412,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       Value<String>? productId,
       Value<double>? price,
       Value<String?>? storeName,
+      Value<String?>? storeId,
       Value<DateTime>? date,
       Value<DateTime?>? updatedAt,
       Value<bool>? isDirty,
@@ -2805,6 +3422,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
       productId: productId ?? this.productId,
       price: price ?? this.price,
       storeName: storeName ?? this.storeName,
+      storeId: storeId ?? this.storeId,
       date: date ?? this.date,
       updatedAt: updatedAt ?? this.updatedAt,
       isDirty: isDirty ?? this.isDirty,
@@ -2826,6 +3444,9 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
     }
     if (storeName.present) {
       map['store_name'] = Variable<String>(storeName.value);
+    }
+    if (storeId.present) {
+      map['store_id'] = Variable<String>(storeId.value);
     }
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
@@ -2849,6 +3470,7 @@ class PriceRecordsCompanion extends UpdateCompanion<PriceRecord> {
           ..write('productId: $productId, ')
           ..write('price: $price, ')
           ..write('storeName: $storeName, ')
+          ..write('storeId: $storeId, ')
           ..write('date: $date, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('isDirty: $isDirty, ')
@@ -3663,6 +4285,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $ProductsTable products = $ProductsTable(this);
+  late final $StoresTable stores = $StoresTable(this);
   late final $ShoppingListsTable shoppingLists = $ShoppingListsTable(this);
   late final $ListItemsTable listItems = $ListItemsTable(this);
   late final $InventoryItemsTable inventoryItems = $InventoryItemsTable(this);
@@ -3675,6 +4298,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final InventoryDao inventoryDao = InventoryDao(this as AppDatabase);
   late final BudgetDao budgetDao = BudgetDao(this as AppDatabase);
   late final ReminderDao reminderDao = ReminderDao(this as AppDatabase);
+  late final StoreDao storeDao = StoreDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3682,6 +4306,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
         categories,
         products,
+        stores,
         shoppingLists,
         listItems,
         inventoryItems,
@@ -4559,12 +5184,425 @@ typedef $$ProductsTableProcessedTableManager = ProcessedTableManager<
         bool listItemsRefs,
         bool inventoryItemsRefs,
         bool priceRecordsRefs})>;
+typedef $$StoresTableCreateCompanionBuilder = StoresCompanion Function({
+  required String id,
+  required String name,
+  Value<String?> chain,
+  Value<String?> address,
+  Value<String?> cnpj,
+  Value<double?> lat,
+  Value<double?> lng,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isDirty,
+  Value<int> rowid,
+});
+typedef $$StoresTableUpdateCompanionBuilder = StoresCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> chain,
+  Value<String?> address,
+  Value<String?> cnpj,
+  Value<double?> lat,
+  Value<double?> lng,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<bool> isDirty,
+  Value<int> rowid,
+});
+
+final class $$StoresTableReferences
+    extends BaseReferences<_$AppDatabase, $StoresTable, Store> {
+  $$StoresTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ShoppingListsTable, List<ShoppingList>>
+      _shoppingListsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.shoppingLists,
+              aliasName: 'stores__id__shopping_lists__store_id');
+
+  $$ShoppingListsTableProcessedTableManager get shoppingListsRefs {
+    final manager = $$ShoppingListsTableTableManager($_db, $_db.shoppingLists)
+        .filter((f) => f.storeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shoppingListsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$PriceRecordsTable, List<PriceRecord>>
+      _priceRecordsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.priceRecords,
+              aliasName: 'stores__id__price_records__store_id');
+
+  $$PriceRecordsTableProcessedTableManager get priceRecordsRefs {
+    final manager = $$PriceRecordsTableTableManager($_db, $_db.priceRecords)
+        .filter((f) => f.storeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_priceRecordsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+}
+
+class $$StoresTableFilterComposer
+    extends Composer<_$AppDatabase, $StoresTable> {
+  $$StoresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get chain => $composableBuilder(
+      column: $table.chain, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get address => $composableBuilder(
+      column: $table.address, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get cnpj => $composableBuilder(
+      column: $table.cnpj, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get lat => $composableBuilder(
+      column: $table.lat, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get lng => $composableBuilder(
+      column: $table.lng, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnFilters(column));
+
+  Expression<bool> shoppingListsRefs(
+      Expression<bool> Function($$ShoppingListsTableFilterComposer f) f) {
+    final $$ShoppingListsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.shoppingLists,
+        getReferencedColumn: (t) => t.storeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ShoppingListsTableFilterComposer(
+              $db: $db,
+              $table: $db.shoppingLists,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> priceRecordsRefs(
+      Expression<bool> Function($$PriceRecordsTableFilterComposer f) f) {
+    final $$PriceRecordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.priceRecords,
+        getReferencedColumn: (t) => t.storeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PriceRecordsTableFilterComposer(
+              $db: $db,
+              $table: $db.priceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$StoresTableOrderingComposer
+    extends Composer<_$AppDatabase, $StoresTable> {
+  $$StoresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get chain => $composableBuilder(
+      column: $table.chain, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get address => $composableBuilder(
+      column: $table.address, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get cnpj => $composableBuilder(
+      column: $table.cnpj, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get lat => $composableBuilder(
+      column: $table.lat, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get lng => $composableBuilder(
+      column: $table.lng, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+      column: $table.isDirty, builder: (column) => ColumnOrderings(column));
+}
+
+class $$StoresTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StoresTable> {
+  $$StoresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get chain =>
+      $composableBuilder(column: $table.chain, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get cnpj =>
+      $composableBuilder(column: $table.cnpj, builder: (column) => column);
+
+  GeneratedColumn<double> get lat =>
+      $composableBuilder(column: $table.lat, builder: (column) => column);
+
+  GeneratedColumn<double> get lng =>
+      $composableBuilder(column: $table.lng, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  Expression<T> shoppingListsRefs<T extends Object>(
+      Expression<T> Function($$ShoppingListsTableAnnotationComposer a) f) {
+    final $$ShoppingListsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.shoppingLists,
+        getReferencedColumn: (t) => t.storeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$ShoppingListsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.shoppingLists,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<T> priceRecordsRefs<T extends Object>(
+      Expression<T> Function($$PriceRecordsTableAnnotationComposer a) f) {
+    final $$PriceRecordsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.priceRecords,
+        getReferencedColumn: (t) => t.storeId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$PriceRecordsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.priceRecords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+}
+
+class $$StoresTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $StoresTable,
+    Store,
+    $$StoresTableFilterComposer,
+    $$StoresTableOrderingComposer,
+    $$StoresTableAnnotationComposer,
+    $$StoresTableCreateCompanionBuilder,
+    $$StoresTableUpdateCompanionBuilder,
+    (Store, $$StoresTableReferences),
+    Store,
+    PrefetchHooks Function({bool shoppingListsRefs, bool priceRecordsRefs})> {
+  $$StoresTableTableManager(_$AppDatabase db, $StoresTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StoresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StoresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StoresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<String?> chain = const Value.absent(),
+            Value<String?> address = const Value.absent(),
+            Value<String?> cnpj = const Value.absent(),
+            Value<double?> lat = const Value.absent(),
+            Value<double?> lng = const Value.absent(),
+            Value<DateTime> createdAt = const Value.absent(),
+            Value<DateTime> updatedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isDirty = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StoresCompanion(
+            id: id,
+            name: name,
+            chain: chain,
+            address: address,
+            cnpj: cnpj,
+            lat: lat,
+            lng: lng,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isDirty: isDirty,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String id,
+            required String name,
+            Value<String?> chain = const Value.absent(),
+            Value<String?> address = const Value.absent(),
+            Value<String?> cnpj = const Value.absent(),
+            Value<double?> lat = const Value.absent(),
+            Value<double?> lng = const Value.absent(),
+            required DateTime createdAt,
+            required DateTime updatedAt,
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<bool> isDirty = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              StoresCompanion.insert(
+            id: id,
+            name: name,
+            chain: chain,
+            address: address,
+            cnpj: cnpj,
+            lat: lat,
+            lng: lng,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            deletedAt: deletedAt,
+            isDirty: isDirty,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) =>
+                  (e.readTable(table), $$StoresTableReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: (
+              {shoppingListsRefs = false, priceRecordsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (shoppingListsRefs) db.shoppingLists,
+                if (priceRecordsRefs) db.priceRecords
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (shoppingListsRefs)
+                    await $_getPrefetchedData<Store, $StoresTable,
+                            ShoppingList>(
+                        currentTable: table,
+                        referencedTable:
+                            $$StoresTableReferences._shoppingListsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$StoresTableReferences(db, table, p0)
+                                .shoppingListsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.storeId == item.id),
+                        typedResults: items),
+                  if (priceRecordsRefs)
+                    await $_getPrefetchedData<Store, $StoresTable, PriceRecord>(
+                        currentTable: table,
+                        referencedTable:
+                            $$StoresTableReferences._priceRecordsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$StoresTableReferences(db, table, p0)
+                                .priceRecordsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.storeId == item.id),
+                        typedResults: items)
+                ];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$StoresTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $StoresTable,
+    Store,
+    $$StoresTableFilterComposer,
+    $$StoresTableOrderingComposer,
+    $$StoresTableAnnotationComposer,
+    $$StoresTableCreateCompanionBuilder,
+    $$StoresTableUpdateCompanionBuilder,
+    (Store, $$StoresTableReferences),
+    Store,
+    PrefetchHooks Function({bool shoppingListsRefs, bool priceRecordsRefs})>;
 typedef $$ShoppingListsTableCreateCompanionBuilder = ShoppingListsCompanion
     Function({
   required String id,
   required String name,
   Value<double?> budget,
   Value<String?> storeName,
+  Value<String?> storeId,
   Value<ListStatus> status,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -4579,6 +5617,7 @@ typedef $$ShoppingListsTableUpdateCompanionBuilder = ShoppingListsCompanion
   Value<String> name,
   Value<double?> budget,
   Value<String?> storeName,
+  Value<String?> storeId,
   Value<ListStatus> status,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -4592,6 +5631,20 @@ final class $$ShoppingListsTableReferences
     extends BaseReferences<_$AppDatabase, $ShoppingListsTable, ShoppingList> {
   $$ShoppingListsTableReferences(
       super.$_db, super.$_table, super.$_typedResult);
+
+  static $StoresTable _storeIdTable(_$AppDatabase db) =>
+      db.stores.createAlias('shopping_lists__store_id__stores__id');
+
+  $$StoresTableProcessedTableManager? get storeId {
+    final $_column = $_itemColumn<String>('store_id');
+    if ($_column == null) return null;
+    final manager = $$StoresTableTableManager($_db, $_db.stores)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_storeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
 
   static MultiTypedResultKey<$ListItemsTable, List<ListItem>>
       _listItemsRefsTable(_$AppDatabase db) =>
@@ -4648,6 +5701,26 @@ class $$ShoppingListsTableFilterComposer
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnFilters(column));
+
+  $$StoresTableFilterComposer get storeId {
+    final $$StoresTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableFilterComposer(
+              $db: $db,
+              $table: $db.stores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 
   Expression<bool> listItemsRefs(
       Expression<bool> Function($$ListItemsTableFilterComposer f) f) {
@@ -4709,6 +5782,26 @@ class $$ShoppingListsTableOrderingComposer
 
   ColumnOrderings<bool> get isDirty => $composableBuilder(
       column: $table.isDirty, builder: (column) => ColumnOrderings(column));
+
+  $$StoresTableOrderingComposer get storeId {
+    final $$StoresTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableOrderingComposer(
+              $db: $db,
+              $table: $db.stores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$ShoppingListsTableAnnotationComposer
@@ -4750,6 +5843,26 @@ class $$ShoppingListsTableAnnotationComposer
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
 
+  $$StoresTableAnnotationComposer get storeId {
+    final $$StoresTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableAnnotationComposer(
+              $db: $db,
+              $table: $db.stores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
   Expression<T> listItemsRefs<T extends Object>(
       Expression<T> Function($$ListItemsTableAnnotationComposer a) f) {
     final $$ListItemsTableAnnotationComposer composer = $composerBuilder(
@@ -4783,7 +5896,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
     $$ShoppingListsTableUpdateCompanionBuilder,
     (ShoppingList, $$ShoppingListsTableReferences),
     ShoppingList,
-    PrefetchHooks Function({bool listItemsRefs})> {
+    PrefetchHooks Function({bool storeId, bool listItemsRefs})> {
   $$ShoppingListsTableTableManager(_$AppDatabase db, $ShoppingListsTable table)
       : super(TableManagerState(
           db: db,
@@ -4799,6 +5912,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             Value<String> name = const Value.absent(),
             Value<double?> budget = const Value.absent(),
             Value<String?> storeName = const Value.absent(),
+            Value<String?> storeId = const Value.absent(),
             Value<ListStatus> status = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -4812,6 +5926,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             name: name,
             budget: budget,
             storeName: storeName,
+            storeId: storeId,
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -4825,6 +5940,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             required String name,
             Value<double?> budget = const Value.absent(),
             Value<String?> storeName = const Value.absent(),
+            Value<String?> storeId = const Value.absent(),
             Value<ListStatus> status = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -4838,6 +5954,7 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
             name: name,
             budget: budget,
             storeName: storeName,
+            storeId: storeId,
             status: status,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -4852,11 +5969,36 @@ class $$ShoppingListsTableTableManager extends RootTableManager<
                     $$ShoppingListsTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({listItemsRefs = false}) {
+          prefetchHooksCallback: ({storeId = false, listItemsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (listItemsRefs) db.listItems],
-              addJoins: null,
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (storeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.storeId,
+                    referencedTable:
+                        $$ShoppingListsTableReferences._storeIdTable(db),
+                    referencedColumn:
+                        $$ShoppingListsTableReferences._storeIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (listItemsRefs)
@@ -4890,7 +6032,7 @@ typedef $$ShoppingListsTableProcessedTableManager = ProcessedTableManager<
     $$ShoppingListsTableUpdateCompanionBuilder,
     (ShoppingList, $$ShoppingListsTableReferences),
     ShoppingList,
-    PrefetchHooks Function({bool listItemsRefs})>;
+    PrefetchHooks Function({bool storeId, bool listItemsRefs})>;
 typedef $$ListItemsTableCreateCompanionBuilder = ListItemsCompanion Function({
   required String id,
   required String listId,
@@ -5655,6 +6797,7 @@ typedef $$PriceRecordsTableCreateCompanionBuilder = PriceRecordsCompanion
   required String productId,
   required double price,
   Value<String?> storeName,
+  Value<String?> storeId,
   required DateTime date,
   Value<DateTime?> updatedAt,
   Value<bool> isDirty,
@@ -5666,6 +6809,7 @@ typedef $$PriceRecordsTableUpdateCompanionBuilder = PriceRecordsCompanion
   Value<String> productId,
   Value<double> price,
   Value<String?> storeName,
+  Value<String?> storeId,
   Value<DateTime> date,
   Value<DateTime?> updatedAt,
   Value<bool> isDirty,
@@ -5685,6 +6829,20 @@ final class $$PriceRecordsTableReferences
     final manager = $$ProductsTableTableManager($_db, $_db.products)
         .filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $StoresTable _storeIdTable(_$AppDatabase db) =>
+      db.stores.createAlias('price_records__store_id__stores__id');
+
+  $$StoresTableProcessedTableManager? get storeId {
+    final $_column = $_itemColumn<String>('store_id');
+    if ($_column == null) return null;
+    final manager = $$StoresTableTableManager($_db, $_db.stores)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_storeIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
@@ -5730,6 +6888,26 @@ class $$PriceRecordsTableFilterComposer
             $$ProductsTableFilterComposer(
               $db: $db,
               $table: $db.products,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$StoresTableFilterComposer get storeId {
+    final $$StoresTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableFilterComposer(
+              $db: $db,
+              $table: $db.stores,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -5785,6 +6963,26 @@ class $$PriceRecordsTableOrderingComposer
             ));
     return composer;
   }
+
+  $$StoresTableOrderingComposer get storeId {
+    final $$StoresTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableOrderingComposer(
+              $db: $db,
+              $table: $db.stores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$PriceRecordsTableAnnotationComposer
@@ -5833,6 +7031,26 @@ class $$PriceRecordsTableAnnotationComposer
             ));
     return composer;
   }
+
+  $$StoresTableAnnotationComposer get storeId {
+    final $$StoresTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.storeId,
+        referencedTable: $db.stores,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$StoresTableAnnotationComposer(
+              $db: $db,
+              $table: $db.stores,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$PriceRecordsTableTableManager extends RootTableManager<
@@ -5846,7 +7064,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
     $$PriceRecordsTableUpdateCompanionBuilder,
     (PriceRecord, $$PriceRecordsTableReferences),
     PriceRecord,
-    PrefetchHooks Function({bool productId})> {
+    PrefetchHooks Function({bool productId, bool storeId})> {
   $$PriceRecordsTableTableManager(_$AppDatabase db, $PriceRecordsTable table)
       : super(TableManagerState(
           db: db,
@@ -5862,6 +7080,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             Value<String> productId = const Value.absent(),
             Value<double> price = const Value.absent(),
             Value<String?> storeName = const Value.absent(),
+            Value<String?> storeId = const Value.absent(),
             Value<DateTime> date = const Value.absent(),
             Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
@@ -5872,6 +7091,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             productId: productId,
             price: price,
             storeName: storeName,
+            storeId: storeId,
             date: date,
             updatedAt: updatedAt,
             isDirty: isDirty,
@@ -5882,6 +7102,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             required String productId,
             required double price,
             Value<String?> storeName = const Value.absent(),
+            Value<String?> storeId = const Value.absent(),
             required DateTime date,
             Value<DateTime?> updatedAt = const Value.absent(),
             Value<bool> isDirty = const Value.absent(),
@@ -5892,6 +7113,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
             productId: productId,
             price: price,
             storeName: storeName,
+            storeId: storeId,
             date: date,
             updatedAt: updatedAt,
             isDirty: isDirty,
@@ -5903,7 +7125,7 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
                     $$PriceRecordsTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({productId = false}) {
+          prefetchHooksCallback: ({productId = false, storeId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -5930,6 +7152,16 @@ class $$PriceRecordsTableTableManager extends RootTableManager<
                         $$PriceRecordsTableReferences._productIdTable(db).id,
                   ) as T;
                 }
+                if (storeId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.storeId,
+                    referencedTable:
+                        $$PriceRecordsTableReferences._storeIdTable(db),
+                    referencedColumn:
+                        $$PriceRecordsTableReferences._storeIdTable(db).id,
+                  ) as T;
+                }
 
                 return state;
               },
@@ -5952,7 +7184,7 @@ typedef $$PriceRecordsTableProcessedTableManager = ProcessedTableManager<
     $$PriceRecordsTableUpdateCompanionBuilder,
     (PriceRecord, $$PriceRecordsTableReferences),
     PriceRecord,
-    PrefetchHooks Function({bool productId})>;
+    PrefetchHooks Function({bool productId, bool storeId})>;
 typedef $$MonthlyBudgetsTableCreateCompanionBuilder = MonthlyBudgetsCompanion
     Function({
   required String id,
@@ -6360,6 +7592,8 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$ProductsTableTableManager get products =>
       $$ProductsTableTableManager(_db, _db.products);
+  $$StoresTableTableManager get stores =>
+      $$StoresTableTableManager(_db, _db.stores);
   $$ShoppingListsTableTableManager get shoppingLists =>
       $$ShoppingListsTableTableManager(_db, _db.shoppingLists);
   $$ListItemsTableTableManager get listItems =>

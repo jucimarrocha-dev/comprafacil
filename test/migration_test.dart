@@ -68,6 +68,9 @@ void main() {
     raw.execute('ALTER TABLE price_records DROP COLUMN updated_at');
     raw.execute('ALTER TABLE products DROP COLUMN package_quantity');
     raw.execute('ALTER TABLE products DROP COLUMN package_unit');
+    raw.execute('ALTER TABLE shopping_lists DROP COLUMN store_id');
+    raw.execute('ALTER TABLE price_records DROP COLUMN store_id');
+    raw.execute('DROP TABLE stores');
     raw.execute('PRAGMA user_version = 7');
     raw.close();
   }
@@ -108,7 +111,7 @@ void main() {
     await db.close();
 
     final after = sqlite3.open(file.path);
-    expect(after.select('PRAGMA user_version').first.values.first, 9);
+    expect(after.select('PRAGMA user_version').first.values.first, 10);
     after.close();
   });
 

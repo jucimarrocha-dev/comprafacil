@@ -100,6 +100,18 @@ class SyncService {
           .write(const ProductsCompanion(isDirty: Value(false)));
     }
 
+    final dirtyStores = await (db.select(db.stores)
+          ..where((t) => t.isDirty.equals(true)))
+        .get();
+    if (dirtyStores.isNotEmpty) {
+      await client
+          .from('stores')
+          .upsert([for (final s in dirtyStores) _storeOut(s)]);
+      await (db.update(db.stores)
+            ..where((t) => t.id.isIn([for (final s in dirtyStores) s.id])))
+          .write(const StoresCompanion(isDirty: Value(false)));
+    }
+
     final dirtyLists = await (db.select(db.shoppingLists)
           ..where((t) => t.isDirty.equals(true)))
         .get();
@@ -149,6 +161,7 @@ class SyncService {
             'product_id': p.productId,
             'price': p.price,
             'store_name': p.storeName,
+            'store_id': p.storeId,
             'date': p.date.toUtc().toIso8601String(),
             // Cursor do sync — separado da data da compra.
             'updated_at': (p.updatedAt ?? p.date).toUtc().toIso8601String(),
@@ -337,12 +350,27 @@ class SyncService {
         'deleted_at': p.deletedAt?.toUtc().toIso8601String(),
       };
 
+  Map<String, dynamic> _storeOut(Store s) => {
+        'id': s.id,
+        'family_id': familyId,
+        'name': s.name,
+        'chain': s.chain,
+        'address': s.address,
+        'cnpj': s.cnpj,
+        'lat': s.lat,
+        'lng': s.lng,
+        'created_at': s.createdAt.toUtc().toIso8601String(),
+        'updated_at': s.updatedAt.toUtc().toIso8601String(),
+        'deleted_at': s.deletedAt?.toUtc().toIso8601String(),
+      };
+
   Map<String, dynamic> _listOut(ShoppingList l) => {
         'id': l.id,
         'family_id': familyId,
         'name': l.name,
         'budget': l.budget,
         'store_name': l.storeName,
+        'store_id': l.storeId,
         'status': l.status.index,
         'created_at': l.createdAt.toUtc().toIso8601String(),
         'updated_at': l.updatedAt.toUtc().toIso8601String(),
@@ -396,6 +424,15 @@ class SyncService {
         .gt('updated_at', last);
     for (final r in products) {
       await _applyProduct(r);
+    }
+
+    final storeRows = await client
+        .from('stores')
+        .select()
+        .eq('family_id', familyId)
+        .gt('updated_at', last);
+    for (final r in storeRows) {
+      await _applyStore(r);
     }
 
     final lists = await client
@@ -529,6 +566,37 @@ class SyncService {
     }
   }
 
+  Future<void> _applyStore(Map<String, dynamic> r) async {
+    final remoteUpdated = _dt(r['updated_at'])!;
+    final local = await (db.select(db.stores)
+          ..where((t) => t.id.equals(r['id'] as String)))
+        .getSingleOrNull();
+    if (local != null &&
+        !remoteWins(
+          localUpdatedAt: local.updatedAt,
+          remoteUpdatedAt: remoteUpdated,
+          localIsDirty: local.isDirty,
+        )) {
+      return;
+    }
+
+    await db.into(db.stores).insertOnConflictUpdate(
+          StoresCompanion(
+            id: Value(r['id'] as String),
+            name: Value(r['name'] as String),
+            chain: Value(r['chain'] as String?),
+            address: Value(r['address'] as String?),
+            cnpj: Value(r['cnpj'] as String?),
+            lat: Value(_numOrNull(r['lat'])),
+            lng: Value(_numOrNull(r['lng'])),
+            createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
+            updatedAt: Value(remoteUpdated),
+            deletedAt: Value(_dt(r['deleted_at'])),
+            isDirty: const Value(false),
+          ),
+        );
+  }
+
   Future<void> _applyList(Map<String, dynamic> r) async {
     final remoteUpdated = _dt(r['updated_at'])!;
     final local = await (db.select(db.shoppingLists)
@@ -549,6 +617,7 @@ class SyncService {
             name: Value(r['name'] as String),
             budget: Value(_numOrNull(r['budget'])),
             storeName: Value(r['store_name'] as String?),
+            storeId: Value(r['store_id'] as String?),
             status: Value(ListStatus.values[(r['status'] as int?) ?? 0]),
             createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
             updatedAt: Value(remoteUpdated),
@@ -625,6 +694,7 @@ class SyncService {
             productId: Value(r['product_id'] as String),
             price: Value(_numOrNull(r['price']) ?? 0),
             storeName: Value(r['store_name'] as String?),
+            storeId: Value(r['store_id'] as String?),
             date: Value(_dt(r['date'])!),
             updatedAt: Value(_dt(r['updated_at']) ?? _dt(r['date'])),
             isDirty: const Value(false),

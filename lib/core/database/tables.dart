@@ -72,6 +72,27 @@ class Products extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Mercado como entidade — não mais só um nome digitado. Guarda o que dá
+/// pra saber sobre ele; nem todo campo vem preenchido de imediato (CNPJ e
+/// lat/lng chegam quando o app detecta o mercado pela localização).
+@DataClassName('Store')
+class Stores extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get chain => text().nullable()(); // rede (ex.: "Atacadão")
+  TextColumn get address => text().nullable()();
+  TextColumn get cnpj => text().nullable()();
+  RealColumn get lat => real().nullable()();
+  RealColumn get lng => real().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DataClassName('ShoppingList')
 class ShoppingLists extends Table {
   TextColumn get id => text()();
@@ -81,7 +102,10 @@ class ShoppingLists extends Table {
   RealColumn get budget => real().nullable()();
 
   /// Mercado onde a compra foi feita (perguntado ao concluir).
+  /// storeName é o texto digitado (mantido para compras antigas); storeId
+  /// referencia o mercado real quando ele foi identificado/criado.
   TextColumn get storeName => text().nullable()();
+  TextColumn get storeId => text().nullable().references(Stores, #id)();
   IntColumn get status => intEnum<ListStatus>()
       .withDefault(Constant(ListStatus.planning.index))();
   DateTimeColumn get createdAt => dateTime()();
@@ -137,6 +161,7 @@ class PriceRecords extends Table {
   TextColumn get productId => text().references(Products, #id)();
   RealColumn get price => real()();
   TextColumn get storeName => text().nullable()();
+  TextColumn get storeId => text().nullable().references(Stores, #id)();
 
   /// Data DA COMPRA (dado de negócio, pode ser retroativa).
   DateTimeColumn get date => dateTime()();

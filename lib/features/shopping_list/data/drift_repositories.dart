@@ -99,11 +99,17 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     final items = await _db.shoppingListDao.getItems(id);
     final now = DateTime.now();
     await _db.transaction(() async {
+      String? storeId;
       if (storeName != null && storeName.isNotEmpty) {
+        // Reusa o mercado pelo nome em vez de deixar cada compra criar um
+        // texto solto novo — é o que evita o dado sujo de "Atacadão",
+        // "atacadão" e "Atacadão " virarem três mercados diferentes.
+        storeId = (await _db.storeDao.findOrCreateByName(storeName)).id;
         await _db.shoppingListDao.updateList(
           id,
           ShoppingListsCompanion(
             storeName: Value(storeName),
+            storeId: Value(storeId),
             updatedAt: Value(now),
             isDirty: const Value(true),
           ),
@@ -123,6 +129,7 @@ class DriftShoppingListRepository implements ShoppingListRepository {
                     ? storeName
                     : null,
               ),
+              storeId: Value(storeId),
               date: now,
               updatedAt: Value(now),
             ),

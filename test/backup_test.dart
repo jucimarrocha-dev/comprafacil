@@ -50,10 +50,13 @@ void main() {
     final itens = await destino.select(destino.listItems).get();
     final precos = await destino.select(destino.priceRecords).get();
     final produtos = await destino.select(destino.products).get();
+    final lojas = await destino.select(destino.stores).get();
 
     expect(listas.single.name, 'Mercado');
     expect(listas.single.storeName, 'Assaí');
     expect(listas.single.status, ListStatus.done);
+    expect(lojas.single.name, 'Assaí');
+    expect(listas.single.storeId, lojas.single.id);
     expect(itens.single.unitPrice, 18.5);
     expect(produtos.single.name, 'Café');
     expect(precos.single.price, 18.5);

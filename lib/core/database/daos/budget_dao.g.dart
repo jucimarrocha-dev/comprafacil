@@ -5,6 +5,7 @@ part of 'budget_dao.dart';
 // ignore_for_file: type=lint
 mixin _$BudgetDaoMixin on DatabaseAccessor<AppDatabase> {
   $MonthlyBudgetsTable get monthlyBudgets => attachedDatabase.monthlyBudgets;
+  $StoresTable get stores => attachedDatabase.stores;
   $ShoppingListsTable get shoppingLists => attachedDatabase.shoppingLists;
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
@@ -18,6 +19,8 @@ class BudgetDaoManager {
   $$MonthlyBudgetsTableTableManager get monthlyBudgets =>
       $$MonthlyBudgetsTableTableManager(
           _db.attachedDatabase, _db.monthlyBudgets);
+  $$StoresTableTableManager get stores =>
+      $$StoresTableTableManager(_db.attachedDatabase, _db.stores);
   $$ShoppingListsTableTableManager get shoppingLists =>
       $$ShoppingListsTableTableManager(_db.attachedDatabase, _db.shoppingLists);
   $$CategoriesTableTableManager get categories =>

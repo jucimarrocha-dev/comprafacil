@@ -6,6 +6,7 @@ part of 'product_dao.dart';
 mixin _$ProductDaoMixin on DatabaseAccessor<AppDatabase> {
   $CategoriesTable get categories => attachedDatabase.categories;
   $ProductsTable get products => attachedDatabase.products;
+  $StoresTable get stores => attachedDatabase.stores;
   $PriceRecordsTable get priceRecords => attachedDatabase.priceRecords;
   ProductDaoManager get managers => ProductDaoManager(this);
 }
@@ -17,6 +18,8 @@ class ProductDaoManager {
       $$CategoriesTableTableManager(_db.attachedDatabase, _db.categories);
   $$ProductsTableTableManager get products =>
       $$ProductsTableTableManager(_db.attachedDatabase, _db.products);
+  $$StoresTableTableManager get stores =>
+      $$StoresTableTableManager(_db.attachedDatabase, _db.stores);
   $$PriceRecordsTableTableManager get priceRecords =>
       $$PriceRecordsTableTableManager(_db.attachedDatabase, _db.priceRecords);
 }

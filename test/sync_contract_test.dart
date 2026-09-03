@@ -32,6 +32,7 @@ const _contract = <String, Set<SyncCol>>{
   'categories': {},
 
   'products': {SyncCol.updatedAt, SyncCol.deletedAt, SyncCol.isDirty},
+  'stores': {SyncCol.updatedAt, SyncCol.deletedAt, SyncCol.isDirty},
   'shopping_lists': {SyncCol.updatedAt, SyncCol.deletedAt, SyncCol.isDirty},
   'list_items': {SyncCol.updatedAt, SyncCol.deletedAt, SyncCol.isDirty},
   'inventory_items': {SyncCol.updatedAt, SyncCol.deletedAt, SyncCol.isDirty},

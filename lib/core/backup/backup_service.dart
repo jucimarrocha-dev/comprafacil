@@ -27,6 +27,8 @@ class BackupService {
           (await _db.select(_db.categories).get()).map((e) => e.toJson()).toList(),
       'products':
           (await _db.select(_db.products).get()).map((e) => e.toJson()).toList(),
+      'stores':
+          (await _db.select(_db.stores).get()).map((e) => e.toJson()).toList(),
       'shoppingLists': (await _db.select(_db.shoppingLists).get())
           .map((e) => e.toJson())
           .toList(),
@@ -97,6 +99,9 @@ class BackupService {
         await _db
             .into(_db.products)
             .insertOnConflictUpdate(Product.fromJson(m));
+      }
+      for (final m in rows('stores')) {
+        await _db.into(_db.stores).insertOnConflictUpdate(Store.fromJson(m));
       }
       for (final m in rows('shoppingLists')) {
         await _db
