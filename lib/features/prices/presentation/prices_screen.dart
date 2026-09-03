@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/models.dart';
 import '../../../core/utils/currency.dart';
 import '../../../core/utils/unit_price.dart';
+import '../../../core/widgets/help_button.dart';
 import '../../auth/presentation/providers.dart';
 import '../../shopping_list/presentation/providers.dart';
 
@@ -26,7 +27,10 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Comparador de preços')),
+      appBar: AppBar(
+        title: const Text('Comparador de preços'),
+        actions: const [HelpButton(topic: 'prices')],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

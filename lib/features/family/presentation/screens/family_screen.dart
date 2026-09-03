@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/error_view.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../domain/family_repository.dart';
 import '../providers.dart';
 
@@ -30,7 +31,10 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     final familyAsync = ref.watch(familyProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Família & sincronização')),
+      appBar: AppBar(
+        title: const Text('Família & sincronização'),
+        actions: const [HelpButton(topic: 'family')],
+      ),
       body: familyAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) =>

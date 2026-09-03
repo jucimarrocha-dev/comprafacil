@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../budget/presentation/providers.dart';
 import '../providers.dart';
 
@@ -22,7 +23,10 @@ class ReportScreen extends ConsumerWidget {
     final monthLabel = DateFormat.yMMMM('pt_BR').format(DateTime(year, month));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Relatório do mês')),
+      appBar: AppBar(
+        title: const Text('Relatório do mês'),
+        actions: const [HelpButton(topic: 'reports')],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/utils/currency.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../shopping_list/presentation/widgets/budget_bar.dart';
 import '../providers.dart';
 
@@ -21,7 +22,10 @@ class BudgetScreen extends ConsumerWidget {
         DateFormat.yMMMM('pt_BR').format(DateTime(year, month));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Orçamento mensal')),
+      appBar: AppBar(
+        title: const Text('Orçamento mensal'),
+        actions: const [HelpButton(topic: 'budget')],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

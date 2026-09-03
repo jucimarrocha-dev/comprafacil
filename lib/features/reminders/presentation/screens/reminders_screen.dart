@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../shopping_list/presentation/providers.dart';
 import '../providers.dart';
 
@@ -124,7 +125,10 @@ class RemindersScreen extends ConsumerWidget {
         ref.watch(notificationsAllowedProvider).value == false;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lembretes')),
+      appBar: AppBar(
+        title: const Text('Lembretes'),
+        actions: const [HelpButton(topic: 'reminders')],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 88),
         children: [

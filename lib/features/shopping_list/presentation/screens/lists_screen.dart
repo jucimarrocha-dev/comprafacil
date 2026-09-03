@@ -15,6 +15,7 @@ import '../../../../core/widget/widget_updater.dart';
 import '../../../../core/sync/sync_providers.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../auth/presentation/providers.dart';
 import '../../../family/presentation/providers.dart';
 import '../../../inventory/presentation/providers.dart';
@@ -57,6 +58,7 @@ class ListsScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          const HelpButton(topic: 'lists'),
           const _SyncIcon(),
           PopupMenuButton<String>(
             onSelected: (action) async {

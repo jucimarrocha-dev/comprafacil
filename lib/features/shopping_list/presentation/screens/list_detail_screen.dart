@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../voice/presentation/voice_add_sheet.dart';
 import '../providers.dart';
 import '../widgets/add_item_sheet.dart';
@@ -67,6 +68,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ),
         title: Text(list?.name ?? ''),
         actions: [
+          const HelpButton(topic: 'list_detail'),
           if (isLocked && list.status == ListStatus.done)
             IconButton(
               tooltip: 'Reabrir compra (corrigir itens)',

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
 import '../../../../core/widgets/error_view.dart';
+import '../../../../core/widgets/help_button.dart';
 import '../../../shopping_list/presentation/providers.dart';
 import '../providers.dart';
 import '../widgets/add_stock_sheet.dart';
@@ -16,7 +17,10 @@ class InventoryScreen extends ConsumerWidget {
     final inventory = ref.watch(inventoryProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Estoque doméstico')),
+      appBar: AppBar(
+        title: const Text('Estoque doméstico'),
+        actions: const [HelpButton(topic: 'inventory')],
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Adicionar ao estoque',
         onPressed: () => showAddStockSheet(context),
