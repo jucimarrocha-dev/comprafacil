@@ -2,14 +2,18 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'off_category_mapper.dart';
+
 /// Consulta a base aberta Open Food Facts pelo código de barras.
 /// Retorna null se o produto não for encontrado (usuário digita o nome).
 abstract final class OpenFoodFactsService {
-  static Future<({String name, String? brand})?> fetch(String barcode) async {
+  static Future<({String name, String? brand, String? categoryId})?> fetch(
+    String barcode,
+  ) async {
     try {
       final uri = Uri.parse(
         'https://world.openfoodfacts.org/api/v2/product/$barcode.json'
-        '?fields=product_name,product_name_pt,brands',
+        '?fields=product_name,product_name_pt,brands,categories_tags_pt',
       );
       final response = await http.get(
         uri,
@@ -29,7 +33,14 @@ abstract final class OpenFoodFactsService {
 
       final brand =
           (product['brands'] as String?)?.split(',').first.trim();
-      return (name: name, brand: (brand?.isEmpty ?? true) ? null : brand);
+      final categoryTags = (product['categories_tags_pt'] as List<dynamic>?)
+              ?.cast<String>() ??
+          const [];
+      return (
+        name: name,
+        brand: (brand?.isEmpty ?? true) ? null : brand,
+        categoryId: mapOpenFoodFactsCategory(categoryTags),
+      );
     } catch (_) {
       return null; // offline ou timeout — segue o fluxo manual
     }

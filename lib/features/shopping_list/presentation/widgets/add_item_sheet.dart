@@ -298,6 +298,7 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           _selectedProduct = null;
           _name = info.name;
           _scannedBrand = info.brand;
+          _categoryId = info.categoryId;
           _nameFieldController?.text = info.name;
         });
       } else if (mounted) {
