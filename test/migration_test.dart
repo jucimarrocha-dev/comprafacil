@@ -42,6 +42,16 @@ void main() {
             // updatedAt fica nulo de propósito: na v7 a coluna nem existia.
           ),
         );
+    // Sem mercado — isolado da consolidação da v11, que também mexeria
+    // no updatedAt e confundiria o teste do backfill da v8 abaixo.
+    await db.into(db.priceRecords).insert(
+          PriceRecordsCompanion.insert(
+            id: 'price-2',
+            productId: product.id,
+            price: 12,
+            date: DateTime(2026, 3, 15),
+          ),
+        );
     await db.into(db.monthlyBudgets).insert(
           MonthlyBudgetsCompanion.insert(
             id: 'budget-1',
@@ -94,25 +104,79 @@ void main() {
     final budgets = await db.select(db.monthlyBudgets).get();
     final reminders = await db.reminderDao.getAllIncludingDeleted();
 
+    final precoComMercado = prices.firstWhere((p) => p.id == 'price-1');
+    final precoSemMercado = prices.firstWhere((p) => p.id == 'price-2');
+
     // Dados sobreviveram.
-    expect(prices.single.id, 'price-1');
-    expect(prices.single.price, 25.90);
+    expect(precoComMercado.price, 25.90);
     expect(budgets.single.limitValue, 1500);
     expect(reminders.single.title, 'Ração do cachorro');
 
-    // Backfill: preço antigo herda a data da compra como carimbo, em vez
-    // de nascer nulo e perder todo desempate contra o servidor.
-    expect(prices.single.updatedAt, DateTime(2026, 3, 10));
+    // Backfill: preço antigo (sem mercado, não tocado pela consolidação
+    // da v11) herda a data da compra como carimbo, em vez de nascer nulo
+    // e perder todo desempate contra o servidor.
+    expect(precoSemMercado.updatedAt, DateTime(2026, 3, 15));
 
     // Colunas novas existem e estão utilizáveis.
     expect(reminders.single.deletedAt, isNull);
     expect(budgets.single.updatedAt, isNull);
 
+    // v11: o mercado digitado ("Atacadão", sem storeId — a coluna nem
+    // existia na v7) foi consolidado num Store real.
+    final lojas = await db.select(db.stores).get();
+    expect(lojas.single.name, 'Atacadão');
+    expect(precoComMercado.storeId, lojas.single.id);
+
     await db.close();
 
     final after = sqlite3.open(file.path);
-    expect(after.select('PRAGMA user_version').first.values.first, 10);
+    expect(after.select('PRAGMA user_version').first.values.first, 11);
     after.close();
+  });
+
+  test('v10 → v11 consolida grafias diferentes do mesmo mercado', () async {
+    // Simula dado de antes do storeId existir: duas grafias do mesmo
+    // mercado, uma em cada tabela.
+    final db = AppDatabase.forTesting(NativeDatabase(file));
+    final product = await db.productDao.getOrCreate(name: 'Arroz');
+    await db.into(db.shoppingLists).insert(
+          ShoppingListsCompanion.insert(
+            id: 'list-1',
+            name: 'Mercado',
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
+            storeName: const Value('Atacadão'),
+          ),
+        );
+    await db.into(db.priceRecords).insert(
+          PriceRecordsCompanion.insert(
+            id: 'price-1',
+            productId: product.id,
+            price: 10,
+            storeName: const Value(' atacadão '), // grafia diferente
+            date: DateTime(2026, 1, 1),
+          ),
+        );
+    await db.close();
+
+    // v11 não muda schema (as colunas já existem desde a v10) — só a
+    // consolidação de dado. Basta recuar o user_version.
+    final raw = sqlite3.open(file.path);
+    raw.execute('PRAGMA user_version = 10');
+    raw.close();
+
+    final reopened = AppDatabase.forTesting(NativeDatabase(file));
+    final lojas = await reopened.select(reopened.stores).get();
+    expect(lojas, hasLength(1)); // as duas grafias viraram 1 mercado só
+
+    final lista = await reopened.shoppingListDao.getList('list-1');
+    final precos = await reopened.select(reopened.priceRecords).get();
+    expect(lista!.storeId, lojas.single.id);
+    expect(precos.single.storeId, lojas.single.id);
+    // Consolidação marca isDirty pra subir o storeId no próximo sync.
+    expect(lista.isDirty, isTrue);
+
+    await reopened.close();
   });
 
   test('soft delete funciona logo após a migração', () async {

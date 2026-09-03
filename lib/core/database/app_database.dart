@@ -41,7 +41,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,6 +108,15 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(shoppingLists, shoppingLists.storeId);
             await m.addColumn(priceRecords, priceRecords.storeId);
           }
+          if (from < 11) {
+            // v11: consolida os nomes de mercado digitados antes do
+            // storeId existir — mesma regra que completeList já usa daqui
+            // pra frente (agrupa por nome, sem espaço nas pontas, sem
+            // diferenciar maiúscula/minúscula). Quanto mais tarde isso
+            // rodasse, mais "Atacadão"/"atacadão "/"ATACADAO" diferentes
+            // teria pra desfazer depois.
+            await _consolidateHistoricalStores();
+          }
         },
       );
 
@@ -137,6 +146,62 @@ class AppDatabase extends _$AppDatabase {
       }
     });
     await _seedCategories();
+  }
+
+  /// Liga compras antigas (storeName sem storeId) a um Store real, uma
+  /// entrada por nome distinto — reusa StoreDao.findOrCreateByName, a
+  /// mesma regra de dedupe que completeList já usa daqui pra frente.
+  ///
+  /// Escopo: só o que já está NESTE aparelho. Histórico que ainda vai
+  /// chegar por sync de outro device da família (versão antiga) não tem
+  /// bug visível hoje — nada agrupa por storeId ainda, só por storeName —
+  /// então fica de fora de propósito, para não arriscar dois devices
+  /// resolvendo o mesmo nome pra Stores diferentes sem necessidade.
+  Future<void> _consolidateHistoricalStores() async {
+    final listNames = await (selectOnly(shoppingLists, distinct: true)
+          ..addColumns([shoppingLists.storeName])
+          ..where(
+            shoppingLists.storeName.isNotNull() &
+                shoppingLists.storeId.isNull(),
+          ))
+        .map((row) => row.read(shoppingLists.storeName)!)
+        .get();
+    final priceNames = await (selectOnly(priceRecords, distinct: true)
+          ..addColumns([priceRecords.storeName])
+          ..where(
+            priceRecords.storeName.isNotNull() &
+                priceRecords.storeId.isNull(),
+          ))
+        .map((row) => row.read(priceRecords.storeName)!)
+        .get();
+
+    for (final name in {...listNames, ...priceNames}) {
+      if (name.trim().isEmpty) continue;
+      final store = await storeDao.findOrCreateByName(name);
+      final now = DateTime.now();
+      await (update(shoppingLists)
+            ..where(
+              (t) => t.storeName.equals(name) & t.storeId.isNull(),
+            ))
+          .write(
+        ShoppingListsCompanion(
+          storeId: Value(store.id),
+          updatedAt: Value(now),
+          isDirty: const Value(true),
+        ),
+      );
+      await (update(priceRecords)
+            ..where(
+              (t) => t.storeName.equals(name) & t.storeId.isNull(),
+            ))
+          .write(
+        PriceRecordsCompanion(
+          storeId: Value(store.id),
+          updatedAt: Value(now),
+          isDirty: const Value(true),
+        ),
+      );
+    }
   }
 
   /// Bancos criados na v1 semearam categorias com UUIDs aleatórios.
