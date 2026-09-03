@@ -67,6 +67,8 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
     String? categoryId,
     String? barcode,
     String? brand,
+    double? packageQuantity,
+    String? packageUnit,
   }) async {
     if (barcode != null) {
       final byCode = await byBarcode(barcode);
@@ -81,9 +83,10 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
           ..limit(1))
         .getSingleOrNull();
     if (existing != null) {
-      // Enriquece com o barcode/marca recém-descobertos.
+      // Enriquece com o barcode/marca/embalagem recém-descobertos.
       if ((barcode != null && existing.barcode == null) ||
-          (brand != null && existing.brand == null)) {
+          (brand != null && existing.brand == null) ||
+          (packageQuantity != null && existing.packageQuantity == null)) {
         await updateProduct(
           existing.id,
           ProductsCompanion(
@@ -93,6 +96,14 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
             brand: brand != null && existing.brand == null
                 ? Value(brand)
                 : const Value.absent(),
+            packageQuantity:
+                packageQuantity != null && existing.packageQuantity == null
+                    ? Value(packageQuantity)
+                    : const Value.absent(),
+            packageUnit:
+                packageQuantity != null && existing.packageQuantity == null
+                    ? Value(packageUnit)
+                    : const Value.absent(),
             updatedAt: Value(DateTime.now()),
             isDirty: const Value(true),
           ),
@@ -113,6 +124,8 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
       barcode: barcode,
       notes: null,
       defaultUnit: 'un',
+      packageQuantity: packageQuantity,
+      packageUnit: packageUnit,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,

@@ -11,7 +11,7 @@ import 'package:sqlite3/sqlite3.dart';
 /// Os outros testes sempre criam banco do zero (`onCreate`), então nunca
 /// passam pelo `onUpgrade` — que é justamente o código que roda no celular
 /// de quem já tem dados. Aqui montamos um banco na v7, com dados, e
-/// deixamos o Drift migrar para a v8 de verdade.
+/// deixamos o Drift migrar para a versão atual de verdade.
 void main() {
   late Directory tmp;
   late File file;
@@ -60,16 +60,19 @@ void main() {
         );
     await db.close();
 
-    // Rebobina para a v7.
+    // Rebobina para a v7 — remove tudo que versões depois da v7
+    // adicionaram, senão o onUpgrade tenta recriar coluna já existente.
     final raw = sqlite3.open(file.path);
     raw.execute('ALTER TABLE reminders DROP COLUMN deleted_at');
     raw.execute('ALTER TABLE monthly_budgets DROP COLUMN updated_at');
     raw.execute('ALTER TABLE price_records DROP COLUMN updated_at');
+    raw.execute('ALTER TABLE products DROP COLUMN package_quantity');
+    raw.execute('ALTER TABLE products DROP COLUMN package_unit');
     raw.execute('PRAGMA user_version = 7');
     raw.close();
   }
 
-  test('v7 → v8 adiciona as colunas sem perder dados', () async {
+  test('v7 → versão atual adiciona as colunas sem perder dados', () async {
     await seedV7Database();
 
     // Confere que a rebobinagem funcionou (senão o teste não testa nada).
@@ -105,7 +108,7 @@ void main() {
     await db.close();
 
     final after = sqlite3.open(file.path);
-    expect(after.select('PRAGMA user_version').first.values.first, 8);
+    expect(after.select('PRAGMA user_version').first.values.first, 9);
     after.close();
   });
 

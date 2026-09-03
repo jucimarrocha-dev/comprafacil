@@ -37,6 +37,8 @@ abstract interface class ShoppingListRepository {
     String? note,
     String? barcode,
     String? brand,
+    double? packageQuantity,
+    String? packageUnit,
   });
   Future<void> toggleItem(
     String itemId, {

@@ -45,6 +45,10 @@ create table public.products (
   barcode      text,
   notes        text,
   default_unit text not null default 'un',
+  -- tamanho da embalagem normalizado (g ou ml) — preço por kg/L no
+  -- comparador. Null = desconhecido (cadastro manual ou base sem dado).
+  package_quantity numeric,
+  package_unit     text,
   created_at   timestamptz not null,
   updated_at   timestamptz not null,
   deleted_at   timestamptz

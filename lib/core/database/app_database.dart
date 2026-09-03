@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +84,11 @@ class AppDatabase extends _$AppDatabase {
               'UPDATE price_records SET updated_at = date '
               'WHERE updated_at IS NULL',
             );
+          }
+          if (from < 9) {
+            // v9: tamanho da embalagem (preço por kg/L no comparador).
+            await m.addColumn(products, products.packageQuantity);
+            await m.addColumn(products, products.packageUnit);
           }
         },
       );

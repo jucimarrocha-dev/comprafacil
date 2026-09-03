@@ -330,6 +330,8 @@ class SyncService {
         'barcode': p.barcode,
         'notes': p.notes,
         'default_unit': p.defaultUnit,
+        'package_quantity': p.packageQuantity,
+        'package_unit': p.packageUnit,
         'created_at': p.createdAt.toUtc().toIso8601String(),
         'updated_at': p.updatedAt.toUtc().toIso8601String(),
         'deleted_at': p.deletedAt?.toUtc().toIso8601String(),
@@ -496,6 +498,9 @@ class SyncService {
             barcode: Value(r['barcode'] as String?),
             notes: Value(r['notes'] as String?),
             defaultUnit: Value(r['default_unit'] as String? ?? 'un'),
+            packageQuantity:
+                Value((r['package_quantity'] as num?)?.toDouble()),
+            packageUnit: Value(r['package_unit'] as String?),
             createdAt: Value(_dt(r['created_at']) ?? remoteUpdated),
             updatedAt: Value(remoteUpdated),
             deletedAt: Value(_dt(r['deleted_at'])),

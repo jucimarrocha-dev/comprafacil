@@ -55,6 +55,14 @@ class Products extends Table {
   TextColumn get barcode => text().nullable()();
   TextColumn get notes => text().nullable()();
   TextColumn get defaultUnit => text().withDefault(const Constant('un'))();
+
+  /// Tamanho da embalagem, normalizado para a unidade base (g ou ml) —
+  /// vem da Open Food Facts ao escanear. Null = tamanho desconhecido
+  /// (produto cadastrado manualmente, ou a base não informou).
+  RealColumn get packageQuantity => real().nullable()();
+
+  /// 'g' ou 'ml'. Junto com packageQuantity dá o preço por kg/L.
+  TextColumn get packageUnit => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();

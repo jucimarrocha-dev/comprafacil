@@ -42,6 +42,8 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
   bool _scanning = false;
   String? _scannedBarcode;
   String? _scannedBrand;
+  double? _scannedPackageQuantity;
+  String? _scannedPackageUnit;
   String? _infoMessage; // feedback exibido dentro do sheet
   TextEditingController? _nameFieldController;
 
@@ -299,6 +301,8 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
           _name = info.name;
           _scannedBrand = info.brand;
           _categoryId = info.categoryId;
+          _scannedPackageQuantity = info.packageQuantity;
+          _scannedPackageUnit = info.packageUnit;
           _nameFieldController?.text = info.name;
         });
       } else if (mounted) {
@@ -365,6 +369,8 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
               : _noteController.text.trim(),
           barcode: _scannedBarcode,
           brand: _scannedBrand,
+          packageQuantity: _scannedPackageQuantity,
+          packageUnit: _scannedPackageUnit,
         );
     if (mounted) Navigator.pop(context);
   }

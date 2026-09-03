@@ -211,6 +211,8 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     String? note,
     String? barcode,
     String? brand,
+    double? packageQuantity,
+    String? packageUnit,
   }) async {
     final resolvedProductId = productId ??
         (await _db.productDao.getOrCreate(
@@ -218,6 +220,8 @@ class DriftShoppingListRepository implements ShoppingListRepository {
           categoryId: categoryId,
           barcode: barcode,
           brand: brand,
+          packageQuantity: packageQuantity,
+          packageUnit: packageUnit,
         ))
             .id;
     final now = DateTime.now();

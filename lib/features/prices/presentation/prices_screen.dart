@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/models.dart';
 import '../../../core/utils/currency.dart';
+import '../../../core/utils/unit_price.dart';
 import '../../auth/presentation/providers.dart';
 import '../../shopping_list/presentation/providers.dart';
 
@@ -77,6 +78,7 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
             _StatsCard(
               title: '🏠 Nas suas compras',
               stats: _familyStats ?? const [],
+              product: _product!,
               emptyMessage: 'Você ainda não registrou preços deste produto. '
                   'Informe o mercado ao concluir as compras.',
             ),
@@ -84,6 +86,7 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
             _StatsCard(
               title: '🌎 Comunidade (90 dias)',
               stats: _communityStats ?? const [],
+              product: _product!,
               emptyMessage: _product!.barcode == null
                   ? 'Produto sem código de barras — escaneie o código ao '
                       'adicionar para participar dos preços comunitários.'
@@ -170,11 +173,13 @@ class _StatsCard extends StatelessWidget {
   const _StatsCard({
     required this.title,
     required this.stats,
+    required this.product,
     required this.emptyMessage,
   });
 
   final String title;
   final List<StorePriceStats> stats;
+  final Product product;
   final String emptyMessage;
 
   @override
@@ -227,13 +232,28 @@ class _StatsCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Text(
-                        formatCurrency(s.lowestPrice),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: i == 0 ? Colors.green : null,
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            formatCurrency(s.lowestPrice),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: i == 0 ? Colors.green : null,
+                            ),
+                          ),
+                          if (unitPriceLabel(
+                                price: s.lowestPrice,
+                                packageQuantity: product.packageQuantity,
+                                packageUnit: product.packageUnit,
+                              )
+                              case final label?)
+                            Text(
+                              label,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
                       ),
                     ],
                   ),

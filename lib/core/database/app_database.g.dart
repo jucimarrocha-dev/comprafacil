@@ -326,6 +326,18 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant('un'));
+  static const VerificationMeta _packageQuantityMeta =
+      const VerificationMeta('packageQuantity');
+  @override
+  late final GeneratedColumn<double> packageQuantity = GeneratedColumn<double>(
+      'package_quantity', aliasedName, true,
+      type: DriftSqlType.double, requiredDuringInsert: false);
+  static const VerificationMeta _packageUnitMeta =
+      const VerificationMeta('packageUnit');
+  @override
+  late final GeneratedColumn<String> packageUnit = GeneratedColumn<String>(
+      'package_unit', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -364,6 +376,8 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         barcode,
         notes,
         defaultUnit,
+        packageQuantity,
+        packageUnit,
         createdAt,
         updatedAt,
         deletedAt,
@@ -420,6 +434,18 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
           defaultUnit.isAcceptableOrUnknown(
               data['default_unit']!, _defaultUnitMeta));
     }
+    if (data.containsKey('package_quantity')) {
+      context.handle(
+          _packageQuantityMeta,
+          packageQuantity.isAcceptableOrUnknown(
+              data['package_quantity']!, _packageQuantityMeta));
+    }
+    if (data.containsKey('package_unit')) {
+      context.handle(
+          _packageUnitMeta,
+          packageUnit.isAcceptableOrUnknown(
+              data['package_unit']!, _packageUnitMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -465,6 +491,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
           .read(DriftSqlType.string, data['${effectivePrefix}notes']),
       defaultUnit: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}default_unit'])!,
+      packageQuantity: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}package_quantity']),
+      packageUnit: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}package_unit']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -491,6 +521,14 @@ class Product extends DataClass implements Insertable<Product> {
   final String? barcode;
   final String? notes;
   final String defaultUnit;
+
+  /// Tamanho da embalagem, normalizado para a unidade base (g ou ml) —
+  /// vem da Open Food Facts ao escanear. Null = tamanho desconhecido
+  /// (produto cadastrado manualmente, ou a base não informou).
+  final double? packageQuantity;
+
+  /// 'g' ou 'ml'. Junto com packageQuantity dá o preço por kg/L.
+  final String? packageUnit;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -504,6 +542,8 @@ class Product extends DataClass implements Insertable<Product> {
       this.barcode,
       this.notes,
       required this.defaultUnit,
+      this.packageQuantity,
+      this.packageUnit,
       required this.createdAt,
       required this.updatedAt,
       this.deletedAt,
@@ -527,6 +567,12 @@ class Product extends DataClass implements Insertable<Product> {
       map['notes'] = Variable<String>(notes);
     }
     map['default_unit'] = Variable<String>(defaultUnit);
+    if (!nullToAbsent || packageQuantity != null) {
+      map['package_quantity'] = Variable<double>(packageQuantity);
+    }
+    if (!nullToAbsent || packageUnit != null) {
+      map['package_unit'] = Variable<String>(packageUnit);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -552,6 +598,12 @@ class Product extends DataClass implements Insertable<Product> {
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
       defaultUnit: Value(defaultUnit),
+      packageQuantity: packageQuantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packageQuantity),
+      packageUnit: packageUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packageUnit),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -573,6 +625,8 @@ class Product extends DataClass implements Insertable<Product> {
       barcode: serializer.fromJson<String?>(json['barcode']),
       notes: serializer.fromJson<String?>(json['notes']),
       defaultUnit: serializer.fromJson<String>(json['defaultUnit']),
+      packageQuantity: serializer.fromJson<double?>(json['packageQuantity']),
+      packageUnit: serializer.fromJson<String?>(json['packageUnit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -591,6 +645,8 @@ class Product extends DataClass implements Insertable<Product> {
       'barcode': serializer.toJson<String?>(barcode),
       'notes': serializer.toJson<String?>(notes),
       'defaultUnit': serializer.toJson<String>(defaultUnit),
+      'packageQuantity': serializer.toJson<double?>(packageQuantity),
+      'packageUnit': serializer.toJson<String?>(packageUnit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -607,6 +663,8 @@ class Product extends DataClass implements Insertable<Product> {
           Value<String?> barcode = const Value.absent(),
           Value<String?> notes = const Value.absent(),
           String? defaultUnit,
+          Value<double?> packageQuantity = const Value.absent(),
+          Value<String?> packageUnit = const Value.absent(),
           DateTime? createdAt,
           DateTime? updatedAt,
           Value<DateTime?> deletedAt = const Value.absent(),
@@ -620,6 +678,10 @@ class Product extends DataClass implements Insertable<Product> {
         barcode: barcode.present ? barcode.value : this.barcode,
         notes: notes.present ? notes.value : this.notes,
         defaultUnit: defaultUnit ?? this.defaultUnit,
+        packageQuantity: packageQuantity.present
+            ? packageQuantity.value
+            : this.packageQuantity,
+        packageUnit: packageUnit.present ? packageUnit.value : this.packageUnit,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -637,6 +699,11 @@ class Product extends DataClass implements Insertable<Product> {
       notes: data.notes.present ? data.notes.value : this.notes,
       defaultUnit:
           data.defaultUnit.present ? data.defaultUnit.value : this.defaultUnit,
+      packageQuantity: data.packageQuantity.present
+          ? data.packageQuantity.value
+          : this.packageQuantity,
+      packageUnit:
+          data.packageUnit.present ? data.packageUnit.value : this.packageUnit,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -655,6 +722,8 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('barcode: $barcode, ')
           ..write('notes: $notes, ')
           ..write('defaultUnit: $defaultUnit, ')
+          ..write('packageQuantity: $packageQuantity, ')
+          ..write('packageUnit: $packageUnit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -664,8 +733,21 @@ class Product extends DataClass implements Insertable<Product> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, brand, categoryId, photoPath,
-      barcode, notes, defaultUnit, createdAt, updatedAt, deletedAt, isDirty);
+  int get hashCode => Object.hash(
+      id,
+      name,
+      brand,
+      categoryId,
+      photoPath,
+      barcode,
+      notes,
+      defaultUnit,
+      packageQuantity,
+      packageUnit,
+      createdAt,
+      updatedAt,
+      deletedAt,
+      isDirty);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -678,6 +760,8 @@ class Product extends DataClass implements Insertable<Product> {
           other.barcode == this.barcode &&
           other.notes == this.notes &&
           other.defaultUnit == this.defaultUnit &&
+          other.packageQuantity == this.packageQuantity &&
+          other.packageUnit == this.packageUnit &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -693,6 +777,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<String?> barcode;
   final Value<String?> notes;
   final Value<String> defaultUnit;
+  final Value<double?> packageQuantity;
+  final Value<String?> packageUnit;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -707,6 +793,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.barcode = const Value.absent(),
     this.notes = const Value.absent(),
     this.defaultUnit = const Value.absent(),
+    this.packageQuantity = const Value.absent(),
+    this.packageUnit = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -722,6 +810,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.barcode = const Value.absent(),
     this.notes = const Value.absent(),
     this.defaultUnit = const Value.absent(),
+    this.packageQuantity = const Value.absent(),
+    this.packageUnit = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -741,6 +831,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<String>? barcode,
     Expression<String>? notes,
     Expression<String>? defaultUnit,
+    Expression<double>? packageQuantity,
+    Expression<String>? packageUnit,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -756,6 +848,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (barcode != null) 'barcode': barcode,
       if (notes != null) 'notes': notes,
       if (defaultUnit != null) 'default_unit': defaultUnit,
+      if (packageQuantity != null) 'package_quantity': packageQuantity,
+      if (packageUnit != null) 'package_unit': packageUnit,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -773,6 +867,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       Value<String?>? barcode,
       Value<String?>? notes,
       Value<String>? defaultUnit,
+      Value<double?>? packageQuantity,
+      Value<String?>? packageUnit,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
       Value<DateTime?>? deletedAt,
@@ -787,6 +883,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       barcode: barcode ?? this.barcode,
       notes: notes ?? this.notes,
       defaultUnit: defaultUnit ?? this.defaultUnit,
+      packageQuantity: packageQuantity ?? this.packageQuantity,
+      packageUnit: packageUnit ?? this.packageUnit,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -822,6 +920,12 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (defaultUnit.present) {
       map['default_unit'] = Variable<String>(defaultUnit.value);
     }
+    if (packageQuantity.present) {
+      map['package_quantity'] = Variable<double>(packageQuantity.value);
+    }
+    if (packageUnit.present) {
+      map['package_unit'] = Variable<String>(packageUnit.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -851,6 +955,8 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('barcode: $barcode, ')
           ..write('notes: $notes, ')
           ..write('defaultUnit: $defaultUnit, ')
+          ..write('packageQuantity: $packageQuantity, ')
+          ..write('packageUnit: $packageUnit, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -3831,6 +3937,8 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   Value<String?> barcode,
   Value<String?> notes,
   Value<String> defaultUnit,
+  Value<double?> packageQuantity,
+  Value<String?> packageUnit,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -3846,6 +3954,8 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<String?> barcode,
   Value<String?> notes,
   Value<String> defaultUnit,
+  Value<double?> packageQuantity,
+  Value<String?> packageUnit,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -3943,6 +4053,13 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<String> get defaultUnit => $composableBuilder(
       column: $table.defaultUnit, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get packageQuantity => $composableBuilder(
+      column: $table.packageQuantity,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get packageUnit => $composableBuilder(
+      column: $table.packageUnit, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -4070,6 +4187,13 @@ class $$ProductsTableOrderingComposer
   ColumnOrderings<String> get defaultUnit => $composableBuilder(
       column: $table.defaultUnit, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<double> get packageQuantity => $composableBuilder(
+      column: $table.packageQuantity,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get packageUnit => $composableBuilder(
+      column: $table.packageUnit, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -4132,6 +4256,12 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<String> get defaultUnit => $composableBuilder(
       column: $table.defaultUnit, builder: (column) => column);
+
+  GeneratedColumn<double> get packageQuantity => $composableBuilder(
+      column: $table.packageQuantity, builder: (column) => column);
+
+  GeneratedColumn<String> get packageUnit => $composableBuilder(
+      column: $table.packageUnit, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4264,6 +4394,8 @@ class $$ProductsTableTableManager extends RootTableManager<
             Value<String?> barcode = const Value.absent(),
             Value<String?> notes = const Value.absent(),
             Value<String> defaultUnit = const Value.absent(),
+            Value<double?> packageQuantity = const Value.absent(),
+            Value<String?> packageUnit = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -4279,6 +4411,8 @@ class $$ProductsTableTableManager extends RootTableManager<
             barcode: barcode,
             notes: notes,
             defaultUnit: defaultUnit,
+            packageQuantity: packageQuantity,
+            packageUnit: packageUnit,
             createdAt: createdAt,
             updatedAt: updatedAt,
             deletedAt: deletedAt,
@@ -4294,6 +4428,8 @@ class $$ProductsTableTableManager extends RootTableManager<
             Value<String?> barcode = const Value.absent(),
             Value<String?> notes = const Value.absent(),
             Value<String> defaultUnit = const Value.absent(),
+            Value<double?> packageQuantity = const Value.absent(),
+            Value<String?> packageUnit = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
             Value<DateTime?> deletedAt = const Value.absent(),
@@ -4309,6 +4445,8 @@ class $$ProductsTableTableManager extends RootTableManager<
             barcode: barcode,
             notes: notes,
             defaultUnit: defaultUnit,
+            packageQuantity: packageQuantity,
+            packageUnit: packageUnit,
             createdAt: createdAt,
             updatedAt: updatedAt,
             deletedAt: deletedAt,

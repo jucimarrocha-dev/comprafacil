@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../core/utils/unit_price.dart';
 import '../providers.dart';
 
 /// Ficha do produto: foto, marca e observações.
@@ -77,6 +78,18 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
             style: Theme.of(context).textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
+          if (widget.product.packageQuantity != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                'Embalagem: ${packageSizeLabel(
+                  widget.product.packageQuantity!,
+                  widget.product.packageUnit,
+                )}',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           const SizedBox(height: 16),
           Center(
             child: InkWell(
@@ -146,7 +159,7 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
               label: const Text('Salvar'),
             ),
           const SizedBox(height: 8),
-          _PriceHistory(productId: widget.product.id),
+          _PriceHistory(product: widget.product),
         ],
       ),
     );
@@ -223,14 +236,14 @@ class _ProductSheetState extends ConsumerState<ProductSheet> {
 
 /// Histórico de preços do produto, com o menor preço destacado.
 class _PriceHistory extends ConsumerWidget {
-  const _PriceHistory({required this.productId});
+  const _PriceHistory({required this.product});
 
-  final String productId;
+  final Product product;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return FutureBuilder<List<PriceRecord>>(
-      future: ref.read(productRepositoryProvider).priceHistory(productId),
+      future: ref.read(productRepositoryProvider).priceHistory(product.id),
       builder: (context, snapshot) {
         final records = snapshot.data ?? const <PriceRecord>[];
         if (records.isEmpty) return const SizedBox.shrink();
@@ -260,14 +273,29 @@ class _PriceHistory extends ConsumerWidget {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                    Text(
-                      formatCurrency(r.price),
-                      style: TextStyle(
-                        fontWeight: r.price == minPrice
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        color: r.price == minPrice ? Colors.green : null,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          formatCurrency(r.price),
+                          style: TextStyle(
+                            fontWeight: r.price == minPrice
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            color: r.price == minPrice ? Colors.green : null,
+                          ),
+                        ),
+                        if (unitPriceLabel(
+                              price: r.price,
+                              packageQuantity: product.packageQuantity,
+                              packageUnit: product.packageUnit,
+                            )
+                            case final label?)
+                          Text(
+                            label,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
                     ),
                     if (r.price == minPrice) ...[
                       const SizedBox(width: 4),
