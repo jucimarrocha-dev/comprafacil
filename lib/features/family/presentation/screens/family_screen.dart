@@ -209,13 +209,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
               children: [
                 for (final member in members)
                   ListTile(
-                    leading: CircleAvatar(
-                      child: Text(
-                        member.email.isNotEmpty
-                            ? member.email[0].toUpperCase()
-                            : '?',
-                      ),
-                    ),
+                    leading: _MemberAvatar(member: member),
                     title: Text(
                       member.userId == myId
                           ? '${member.email} (você)'
@@ -337,5 +331,23 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+}
+
+/// Avatar do membro: foto de perfil se houver, senão a inicial do e-mail.
+class _MemberAvatar extends ConsumerWidget {
+  const _MemberAvatar({required this.member});
+
+  final FamilyMember member;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref.watch(avatarBytesProvider(member.userId)).value;
+    return CircleAvatar(
+      backgroundImage: bytes != null ? MemoryImage(bytes) : null,
+      child: bytes == null
+          ? Text(member.email.isNotEmpty ? member.email[0].toUpperCase() : '?')
+          : null,
+    );
   }
 }

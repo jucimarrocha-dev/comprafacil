@@ -317,6 +317,39 @@ create policy "family members upload photos" on storage.objects
     and (storage.foldername(name))[1]::uuid in (select public.my_family_ids())
   );
 
+-- ---------- Storage (foto de perfil) ----------
+-- Crie também um bucket chamado 'avatars' (Storage > New bucket, privado)
+-- e adicione as policies abaixo. Caminho do arquivo: '<user_id>.jpg' (sem
+-- pasta — é por isso que aqui usa split_part(name, '.', 1) em vez de
+-- storage.foldername, que é para caminhos com "/").
+
+create policy "family members read avatars" on storage.objects
+  for select using (
+    bucket_id = 'avatars'
+    and split_part(name, '.', 1)::uuid in (
+      select fm2.user_id
+      from public.family_members fm1
+      join public.family_members fm2 on fm2.family_id = fm1.family_id
+      where fm1.user_id = auth.uid()
+    )
+  );
+
+create policy "self insert avatar" on storage.objects
+  for insert with check (
+    bucket_id = 'avatars'
+    and split_part(name, '.', 1)::uuid = auth.uid()
+  );
+
+create policy "self update avatar" on storage.objects
+  for update using (
+    bucket_id = 'avatars'
+    and split_part(name, '.', 1)::uuid = auth.uid()
+  )
+  with check (
+    bucket_id = 'avatars'
+    and split_part(name, '.', 1)::uuid = auth.uid()
+  );
+
 -- ---------- Migrações incrementais ----------
 -- Se o projeto Supabase já existia antes desta linha, rode só o bloco
 -- abaixo no SQL Editor (o `create table` acima vai falhar por já existir,

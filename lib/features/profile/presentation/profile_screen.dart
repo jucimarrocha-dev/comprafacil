@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 
 import '../../../core/backup/backup_service.dart';
 import '../../../core/legal/legal_texts.dart';
@@ -19,11 +21,15 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _deleting = false;
+  bool _uploadingAvatar = false;
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final family = ref.watch(familyProvider).value;
+    final avatarBytes = session != null
+        ? ref.watch(avatarBytesProvider(session.user.id)).value
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Conta e privacidade')),
@@ -31,9 +37,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           Card(
             child: ListTile(
-              leading: CircleAvatar(
-                child: Icon(
-                  session != null ? Icons.person : Icons.cloud_off_outlined,
+              leading: InkWell(
+                onTap: session == null || _uploadingAvatar
+                    ? null
+                    : _pickAndUploadAvatar,
+                customBorder: const CircleBorder(),
+                child: Stack(
+                  children: [
+                    CircleAvatar(
+                      backgroundImage: avatarBytes != null
+                          ? MemoryImage(avatarBytes)
+                          : null,
+                      child: avatarBytes == null
+                          ? Icon(
+                              session != null
+                                  ? Icons.person
+                                  : Icons.cloud_off_outlined,
+                            )
+                          : null,
+                    ),
+                    if (session != null)
+                      Positioned(
+                        right: -2,
+                        bottom: -2,
+                        child: CircleAvatar(
+                          radius: 9,
+                          backgroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          child: _uploadingAvatar
+                              ? const Padding(
+                                  padding: EdgeInsets.all(2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.camera_alt,
+                                  size: 11,
+                                  color: Colors.white,
+                                ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               title: Text(session?.user.email ?? 'Usando sem conta'),
@@ -202,6 +248,61 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    final session = ref.read(sessionProvider);
+    if (session == null) return;
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tirar foto'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Escolher da galeria'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 70,
+      );
+      if (picked == null) return;
+
+      setState(() => _uploadingAvatar = true);
+      final bytes = await picked.readAsBytes();
+      await ref.read(supabaseClientProvider).storage.from('avatars').uploadBinary(
+            '${session.user.id}.jpg',
+            bytes,
+            fileOptions:
+                const FileOptions(upsert: true, contentType: 'image/jpeg'),
+          );
+      ref.invalidate(avatarBytesProvider(session.user.id));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível enviar a foto: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAvatar = false);
+    }
   }
 
   Future<void> _exportBackup() async {

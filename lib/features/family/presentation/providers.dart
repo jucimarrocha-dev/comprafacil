@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/presentation/providers.dart';
@@ -26,4 +28,19 @@ final familyMembersProvider = FutureProvider<List<FamilyMember>>((ref) async {
 final currentUserIdProvider = Provider<String?>((ref) {
   ref.watch(sessionProvider);
   return ref.watch(supabaseClientProvider).auth.currentUser?.id;
+});
+
+/// Bytes da foto de perfil de um usuário (null = sem foto, ou erro —
+/// nesse caso a UI cai no avatar com a inicial do e-mail).
+final avatarBytesProvider =
+    FutureProvider.family<Uint8List?, String>((ref, userId) async {
+  try {
+    return await ref
+        .watch(supabaseClientProvider)
+        .storage
+        .from('avatars')
+        .download('$userId.jpg');
+  } catch (_) {
+    return null;
+  }
 });
