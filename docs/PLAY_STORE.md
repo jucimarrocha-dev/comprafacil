@@ -53,7 +53,14 @@ Saída: `build\app\outputs\bundle\release\app-release.aab`
    - Público-alvo: 18+ (ou 13+; sem conteúdo infantil)
    - **Segurança dos dados** (Data Safety):
      - Coleta: e-mail (obrigatório, autenticação), conteúdo do usuário
-       (listas/fotos, funcionalidade do app)
+       (listas/fotos, funcionalidade do app), **localização aproximada**
+       (opcional, ACCESS_COARSE_LOCATION — sugerir o mercado ao concluir
+       a compra. A posição em si não é enviada ao servidor; mas quando
+       vira a coordenada de um mercado novo/sem coordenada, essa
+       coordenada do mercado sincroniza com a família via Supabase —
+       marcar como "compartilhado com terceiros: não" continua correto
+       porque fica dentro da família, mas o campo de finalidade deve
+       citar "funcionalidade do app", não só "personalização")
      - Compartilhamento com terceiros: NÃO
      - Dados criptografados em trânsito: SIM
      - Usuário pode pedir exclusão: SIM (no app)
