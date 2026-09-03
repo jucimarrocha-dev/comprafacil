@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import '../../features/auth/presentation/providers.dart';
@@ -70,8 +72,15 @@ class SyncController extends Notifier<SyncStatus> {
       // Antes isto era `catch (_)`: o erro sumia e o usuário ficava só com
       // o ícone vermelho. O sync é a parte mais frágil do app; quando ele
       // para de funcionar para alguém da família, precisamos do rastro.
+      //
+      // Mas "sem internet agora" não é um bug -- é o estado normal de um
+      // app offline-first, e o timer de 30s bate nisso o tempo todo (metrô,
+      // elevador, mercado sem sinal). Manda pro Sentry só o que não é só
+      // "a rede caiu": isso ainda aparece na tela de diagnóstico local.
       lastError = e;
-      await Sentry.captureException(e, stackTrace: st);
+      if (!_isConnectivityError(e)) {
+        await Sentry.captureException(e, stackTrace: st);
+      }
       state = SyncStatus.error;
     } finally {
       _running = false;
@@ -88,3 +97,8 @@ class SyncController extends Notifier<SyncStatus> {
 
 final syncControllerProvider =
     NotifierProvider<SyncController, SyncStatus>(SyncController.new);
+
+/// `true` para exceções que só significam "sem rede agora" -- não vale a
+/// pena reportar isso como erro de aplicação.
+bool _isConnectivityError(Object e) =>
+    e is SocketException || e is ClientException || e is TimeoutException;
