@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 
 import '../../../core/backup/backup_service.dart';
@@ -308,7 +311,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _exportBackup() async {
     final path =
         await BackupService(ref.read(appDatabaseProvider)).exportToJson();
-    if (mounted) {
+    if (Platform.isAndroid || Platform.isIOS) {
+      // O arquivo fica na pasta privada do app -- inacessível sem ADB/root.
+      // Compartilhar é o único jeito de o usuário levar o backup pra algum
+      // lugar que ele consegue abrir depois (Downloads, Drive, etc.).
+      await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+    } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Backup salvo em:\n$path'),

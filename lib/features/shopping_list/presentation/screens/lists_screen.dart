@@ -77,7 +77,15 @@ class ListsScreen extends ConsumerWidget {
                   final path = await BackupService(
                     ref.read(appDatabaseProvider),
                   ).exportToJson();
-                  if (context.mounted) {
+                  if (Platform.isAndroid || Platform.isIOS) {
+                    // O arquivo fica na pasta privada do app -- inacessível
+                    // sem ADB/root. Compartilhar é o único jeito de o
+                    // usuário levar o backup pra algum lugar que ele
+                    // consegue abrir depois (Downloads, Drive, etc.).
+                    await SharePlus.instance.share(
+                      ShareParams(files: [XFile(path)]),
+                    );
+                  } else if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Backup salvo em:\n$path'),
