@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/models.dart';
+import '../../../../core/location/location_service.dart';
+import '../../../../core/location/nearest_store.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/help_button.dart';
 import '../../../voice/presentation/voice_add_sheet.dart';
@@ -209,11 +211,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final repo = ref.read(shoppingListRepositoryProvider);
     final stores = await repo.recentStores();
     if (!mounted) return;
-    final result = await showConcludeDialog(context, stores);
+
+    // Best-effort: dispara agora, mas não espera — o diálogo abre na
+    // hora e a sugestão preenche quando (e se) a posição chegar.
+    final positionFuture = LocationService.currentPosition();
+    final suggestionFuture = positionFuture.then((pos) async {
+      if (pos == null) return null;
+      final known = await repo.allStores();
+      return nearestStore(lat: pos.lat, lng: pos.lng, knownStores: known)
+          ?.name;
+    });
+
+    final result = await showConcludeDialog(
+      context,
+      stores,
+      suggestionFuture: suggestionFuture,
+    );
     if (result == null) return;
+    final position = await positionFuture;
     await repo.completeList(
       listId,
       storeName: result.$2.isEmpty ? null : result.$2,
+      lat: position?.lat,
+      lng: position?.lng,
     );
     HapticFeedback.mediumImpact();
     _confetti.play();

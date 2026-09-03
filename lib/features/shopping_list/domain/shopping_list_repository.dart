@@ -22,11 +22,22 @@ abstract interface class ShoppingListRepository {
   Future<String> duplicateList(String id);
 
   /// Conclui a compra: marca como done, grava o histórico de preços
-  /// (PriceRecord, com o mercado) e atualiza o estoque.
-  Future<void> completeList(String id, {String? storeName});
+  /// (PriceRecord, com o mercado) e atualiza o estoque. [lat]/[lng] só
+  /// entram se a localização estava disponível — usados pra completar a
+  /// coordenada de um mercado que ainda não tinha uma.
+  Future<void> completeList(
+    String id, {
+    String? storeName,
+    double? lat,
+    double? lng,
+  });
 
   /// Mercados usados recentemente (sugestões ao concluir).
   Future<List<String>> recentStores();
+
+  /// Todos os mercados conhecidos, com coordenada ou não — usado pra achar
+  /// o mais próximo da posição atual ao concluir uma compra.
+  Future<List<Store>> allStores();
 
   Future<void> addItem({
     required String listId,

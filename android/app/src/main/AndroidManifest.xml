@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <!-- Lista por voz -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- Sugerir o mercado ao concluir a compra (aproximada — não pede FINE) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="Lista Fácil"
         android:name="${applicationName}"

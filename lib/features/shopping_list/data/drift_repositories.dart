@@ -91,7 +91,12 @@ class DriftShoppingListRepository implements ShoppingListRepository {
   }
 
   @override
-  Future<void> completeList(String id, {String? storeName}) async {
+  Future<void> completeList(
+    String id, {
+    String? storeName,
+    double? lat,
+    double? lng,
+  }) async {
     final list = await _db.shoppingListDao.getList(id);
     // Reaberta para correção (já tinha completedAt): só re-conclui,
     // sem duplicar estoque e histórico de preços.
@@ -104,7 +109,13 @@ class DriftShoppingListRepository implements ShoppingListRepository {
         // Reusa o mercado pelo nome em vez de deixar cada compra criar um
         // texto solto novo — é o que evita o dado sujo de "Atacadão",
         // "atacadão" e "Atacadão " virarem três mercados diferentes.
-        storeId = (await _db.storeDao.findOrCreateByName(storeName)).id;
+        // lat/lng completam a coordenada se o mercado ainda não tinha.
+        storeId = (await _db.storeDao.findOrCreateByName(
+          storeName,
+          lat: lat,
+          lng: lng,
+        ))
+            .id;
         await _db.shoppingListDao.updateList(
           id,
           ShoppingListsCompanion(
@@ -144,6 +155,9 @@ class DriftShoppingListRepository implements ShoppingListRepository {
 
   @override
   Future<List<String>> recentStores() => _db.shoppingListDao.recentStores();
+
+  @override
+  Future<List<Store>> allStores() => _db.storeDao.getAll();
 
   Future<void> _addStock(
     String productId,
