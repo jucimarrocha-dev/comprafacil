@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/database/app_database.dart';
@@ -299,7 +300,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
-    } catch (_) {
+    } catch (e, st) {
+      // Erro inesperado (não NfceParseException) -- manda pro Sentry em
+      // vez de só engolir: foi falta disto que tornou o bug do router
+      // (appRouterProvider recriando a pilha) tão difícil de rastrear.
+      await Sentry.captureException(e, stackTrace: st);
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context).showSnackBar(

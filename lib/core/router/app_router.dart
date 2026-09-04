@@ -19,8 +19,18 @@ import '../../features/support/presentation/support_screen.dart';
 
 /// Router recriado quando login/offline mudam (perda de pilha aceitável
 /// nesses eventos raros).
+///
+/// `sessionProvider` reemite um `Session` NOVO a cada refresh de token do
+/// Supabase (padrão a cada ~1h) -- mesmo sendo o mesmo usuário logado.
+/// Observar o objeto Session direto (em vez de só se mudou de logado/
+/// deslogado) recriava o GoRouter inteiro a cada refresh, destruindo
+/// qualquer navegação imperativa em andamento (diálogo, tela empurrada via
+/// Navigator.push) -- foi exatamente o que travava a importação de cupom
+/// fiscal no meio (fluxo mais longo do app, mais chance de pegar um
+/// refresh no meio). `.select()` faz o watch só reagir quando o BOOLEANO
+/// muda, não a cada novo objeto Session.
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(sessionProvider);
+  final loggedIn = ref.watch(sessionProvider.select((s) => s != null));
   final offline = ref.watch(offlineModeProvider);
   final onboarded = ref.watch(onboardingSeenProvider);
 
@@ -32,7 +42,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
       if (state.matchedLocation == '/onboarding') return '/';
 
-      final loggedIn = session != null;
       final atLogin = state.matchedLocation == '/login';
       if (!loggedIn && !offline) return atLogin ? null : '/login';
       if (atLogin && (loggedIn || offline)) return '/';
