@@ -23,6 +23,23 @@ void main() {
     expect(categories.any((c) => c.id == kOtherCategoryId), isTrue);
   });
 
+  test(
+      'addItem com unitPrice/checked cria item já marcado e com preço '
+      '(importação de cupom fiscal)', () async {
+    final listId = await repo.createList(name: 'Cupom');
+    await repo.addItem(
+      listId: listId,
+      productName: 'Leite Ninho Ze 1l',
+      quantity: 1,
+      unitPrice: 7.99,
+      checked: true,
+    );
+
+    final entry = (await repo.watchItems(listId).first).single;
+    expect(entry.item.isChecked, isTrue);
+    expect(entry.item.unitPrice, 7.99);
+  });
+
   test('PriceRecord carimba updatedAt separado da data da compra', () async {
     final listId = await repo.createList(name: 'Mercado');
     await repo.addItem(listId: listId, productName: 'Açúcar');

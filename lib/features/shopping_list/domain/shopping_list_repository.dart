@@ -50,6 +50,11 @@ abstract interface class ShoppingListRepository {
     String? brand,
     double? packageQuantity,
     String? packageUnit,
+    // Usados pela importação de cupom fiscal: o item já foi comprado (é um
+    // registro retroativo), então entra direto marcado e com o preço pago
+    // em vez do fluxo normal (criar → marcar → informar preço em 2 passos).
+    double? unitPrice,
+    bool checked,
   });
   Future<void> toggleItem(
     String itemId, {

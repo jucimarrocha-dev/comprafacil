@@ -234,6 +234,8 @@ class DriftShoppingListRepository implements ShoppingListRepository {
     String? brand,
     double? packageQuantity,
     String? packageUnit,
+    double? unitPrice,
+    bool checked = false,
   }) async {
     final resolvedProductId = productId ??
         (await _db.productDao.getOrCreate(
@@ -252,6 +254,8 @@ class DriftShoppingListRepository implements ShoppingListRepository {
         listId: listId,
         productId: resolvedProductId,
         quantity: Value(quantity),
+        unitPrice: Value(unitPrice),
+        isChecked: Value(checked),
         note: Value(note),
         sortOrder: Value(now.millisecondsSinceEpoch ~/ 1000),
         createdAt: now,

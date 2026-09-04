@@ -13,6 +13,11 @@ import '../../../../core/location/location_service.dart';
 import '../../../../core/location/nearest_store.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../core/widgets/help_button.dart';
+import '../../../auth/presentation/providers.dart';
+import '../../../scanner/data/nfce_parse_service.dart';
+import '../../../scanner/data/nfce_qrcode.dart';
+import '../../../scanner/presentation/nfce_import_screen.dart';
+import '../../../scanner/presentation/scanner_screen.dart';
 import '../../../voice/presentation/voice_add_sheet.dart';
 import '../providers.dart';
 import '../widgets/add_item_sheet.dart';
@@ -104,6 +109,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       }
                       context.push('/list/$listId/shopping');
                     },
+            ),
+            IconButton(
+              tooltip: 'Importar cupom fiscal',
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: list == null ? null : _importReceipt,
             ),
             IconButton(
               tooltip: 'Editar lista',
@@ -244,6 +254,57 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('🎉 Compra concluída! Preços salvos no histórico.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _importReceipt() async {
+    final scanned =
+        await Navigator.of(context, rootNavigator: true).push<String>(
+      MaterialPageRoute(builder: (_) => const ScannerScreen()),
+    );
+    if (scanned == null || !mounted) return;
+
+    final qr = parseNfceQrCode(scanned);
+    if (qr == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Isso não parece um QR de cupom fiscal (NFC-e).',
+          ),
+        ),
+      );
+      return;
+    }
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final client = ref.read(supabaseClientProvider);
+      final receipt = await NfceParseService.parse(client, qr.url);
+      if (!mounted) return;
+      Navigator.pop(context); // fecha o indicador de carregamento
+      await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => NfceImportScreen(listId: listId, receipt: receipt),
+        ),
+      );
+    } on NfceParseException catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não consegui consultar o cupom. Tente de novo.'),
         ),
       );
     }
