@@ -66,5 +66,26 @@ void main() {
       expect(receipt.items, isEmpty);
       expect(receipt.total, isNull);
     });
+
+    test(
+        'não quebra quando os mapas aninhados perdem o tipo genérico '
+        '(reproduz o JSON decodificado numa isolate pelo supabase_flutter, '
+        'onde Map<String, dynamic> vira só Map)', () {
+      final Map<String, dynamic> semTipoGenerico = {
+        'store': Map<dynamic, dynamic>.of({'name': 'Mercado X'}),
+        'items': [
+          Map<dynamic, dynamic>.of({'name': 'Leite', 'quantity': 1, 'unitPrice': 5.0}),
+        ],
+        'totals': Map<dynamic, dynamic>.of({'total': 5.0}),
+        'note': Map<dynamic, dynamic>.of({'accessKey': '123'}),
+      };
+
+      final receipt = NfceParsedReceipt.fromJson(semTipoGenerico);
+      expect(receipt.storeName, 'Mercado X');
+      expect(receipt.items, hasLength(1));
+      expect(receipt.items.single.name, 'Leite');
+      expect(receipt.total, 5.0);
+      expect(receipt.accessKey, '123');
+    });
   });
 }

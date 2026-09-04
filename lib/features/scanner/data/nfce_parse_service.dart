@@ -2,6 +2,17 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// O JSON decodificado pelo supabase_flutter roda numa isolate separada
+/// (pra não travar a UI): ao atravessar essa fronteira, o Map/List
+/// original perde o argumento de tipo genérico e vira um Map/List
+/// genérico -- um cast direto pro tipo tipado quebra em runtime
+/// (silenciosamente, sem cair em nenhum `catch` específico). Copiar com
+/// `.from(...)` funciona não importa o tipo genérico de origem.
+Map<String, dynamic> _asStringMap(Object? v) =>
+    v is Map ? Map<String, dynamic>.from(v) : const {};
+
+List<Object?> _asList(Object? v) => v is List ? v : const [];
+
 /// Um item da NFC-e, como devolvido pela Edge Function `nfce-parse`.
 class NfceParsedItem {
   const NfceParsedItem({
@@ -45,12 +56,11 @@ class NfceParsedReceipt {
   });
 
   factory NfceParsedReceipt.fromJson(Map<String, dynamic> json) {
-    final store = json['store'] as Map<String, dynamic>? ?? const {};
-    final totals = json['totals'] as Map<String, dynamic>? ?? const {};
-    final note = json['note'] as Map<String, dynamic>? ?? const {};
-    final items = (json['items'] as List<dynamic>? ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(NfceParsedItem.fromJson)
+    final store = _asStringMap(json['store']);
+    final totals = _asStringMap(json['totals']);
+    final note = _asStringMap(json['note']);
+    final items = _asList(json['items'])
+        .map((e) => NfceParsedItem.fromJson(_asStringMap(e)))
         .toList();
     return NfceParsedReceipt(
       storeName: store['name'] as String?,
@@ -117,6 +127,6 @@ abstract final class NfceParseService {
         message ?? 'Falha ao consultar o cupom.',
       );
     }
-    return NfceParsedReceipt.fromJson(response.data as Map<String, dynamic>);
+    return NfceParsedReceipt.fromJson(_asStringMap(response.data));
   }
 }
