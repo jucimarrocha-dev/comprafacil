@@ -47,3 +47,25 @@ Store? nearestStore({
   }
   return closest;
 }
+
+/// Mercados conhecidos dentro do raio de busca, do mais perto pro mais
+/// longe — usado pra deixar o usuário escolher em vez de assumir que o
+/// mais próximo é sempre o certo (localização aproximada erra endereço
+/// vizinho com facilidade).
+List<Store> nearbyStores({
+  required double lat,
+  required double lng,
+  required List<Store> knownStores,
+  int limit = 5,
+}) {
+  final withDistance = <(Store, double)>[];
+  for (final store in knownStores) {
+    final storeLat = store.lat;
+    final storeLng = store.lng;
+    if (storeLat == null || storeLng == null) continue;
+    final d = distanceMeters(lat, lng, storeLat, storeLng);
+    if (d <= kNearestStoreMaxMeters) withDistance.add((store, d));
+  }
+  withDistance.sort((a, b) => a.$2.compareTo(b.$2));
+  return [for (final (store, _) in withDistance.take(limit)) store];
+}

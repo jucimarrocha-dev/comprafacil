@@ -213,19 +213,22 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!mounted) return;
 
     // Best-effort: dispara agora, mas não espera — o diálogo abre na
-    // hora e a sugestão preenche quando (e se) a posição chegar.
+    // hora e os chips de "perto de você" aparecem quando (e se) a posição
+    // chegar.
     final positionFuture = LocationService.currentPosition();
-    final suggestionFuture = positionFuture.then((pos) async {
-      if (pos == null) return null;
+    final nearbyStoresFuture = positionFuture.then((pos) async {
+      if (pos == null) return const <String>[];
       final known = await repo.allStores();
-      return nearestStore(lat: pos.lat, lng: pos.lng, knownStores: known)
-          ?.name;
+      return [
+        for (final s in nearbyStores(lat: pos.lat, lng: pos.lng, knownStores: known))
+          s.name,
+      ];
     });
 
     final result = await showConcludeDialog(
       context,
       stores,
-      suggestionFuture: suggestionFuture,
+      nearbyStoresFuture: nearbyStoresFuture,
     );
     if (result == null) return;
     final position = await positionFuture;

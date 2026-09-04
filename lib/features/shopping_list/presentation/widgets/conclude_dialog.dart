@@ -3,16 +3,17 @@ import 'package:flutter/material.dart';
 /// Pergunta o mercado ao concluir a compra.
 /// Retorna null se cancelado; (true, store) se confirmado (store pode ser '').
 ///
-/// [suggestionFuture], se passado, resolve pro nome do mercado conhecido
-/// mais próximo da posição atual — o diálogo já abre, e a sugestão
-/// preenche o campo assim que chega (não trava a abertura esperando GPS).
+/// [nearbyStoresFuture], se passado, resolve pros nomes dos mercados
+/// conhecidos perto da posição atual (mais perto primeiro) — o diálogo já
+/// abre, e os chips aparecem quando chegam (não trava esperando GPS).
+/// Só sugere, nunca preenche sozinho: localização aproximada erra endereço
+/// vizinho com facilidade, quem escolhe é o usuário.
 Future<(bool, String)?> showConcludeDialog(
   BuildContext context,
   List<String> recentStores, {
-  Future<String?>? suggestionFuture,
+  Future<List<String>>? nearbyStoresFuture,
 }) {
   final controller = TextEditingController();
-  var suggestionApplied = false;
 
   return showDialog<(bool, String)>(
     context: context,
@@ -27,34 +28,38 @@ Future<(bool, String)?> showConcludeDialog(
             'comparador de preços)',
           ),
           const SizedBox(height: 12),
-          if (suggestionFuture != null)
-            FutureBuilder<String?>(
-              future: suggestionFuture,
+          if (nearbyStoresFuture != null)
+            FutureBuilder<List<String>>(
+              future: nearbyStoresFuture,
               builder: (context, snapshot) {
-                final suggestion = snapshot.data;
-                if (suggestion != null &&
-                    !suggestionApplied &&
-                    controller.text.isEmpty) {
-                  suggestionApplied = true;
-                  // Mexer no controller durante o build do FutureBuilder
-                  // dispara assert — adia pro fim do frame.
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    controller.text = suggestion;
-                  });
-                }
-                if (suggestion == null) return const SizedBox.shrink();
+                final nearby = snapshot.data ?? const <String>[];
+                if (nearby.isEmpty) return const SizedBox.shrink();
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.location_on_outlined, size: 18),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Perto de "$suggestion" — já preenchemos pra '
-                          'você.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                      Row(
+                        children: [
+                          const Icon(Icons.location_on_outlined, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Perto de você',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final store in nearby)
+                            ActionChip(
+                              label: Text(store),
+                              onPressed: () => controller.text = store,
+                            ),
+                        ],
                       ),
                     ],
                   ),

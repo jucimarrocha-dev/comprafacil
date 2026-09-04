@@ -88,4 +88,51 @@ void main() {
       );
     });
   });
+
+  group('nearbyStores', () {
+    test('ordena do mais perto pro mais longe', () {
+      final perto = _store(id: 's1', name: 'Perto', lat: -23.551, lng: -46.631);
+      final medio = _store(id: 's2', name: 'Médio', lat: -23.56, lng: -46.63);
+      final resultado = nearbyStores(
+        lat: -23.55,
+        lng: -46.63,
+        knownStores: [medio, perto],
+      );
+      expect(resultado.map((s) => s.id), ['s1', 's2']);
+    });
+
+    test('ignora mercado fora do raio e sem coordenada', () {
+      final perto = _store(id: 's1', name: 'Perto', lat: -23.551, lng: -46.631);
+      final longe = _store(id: 's2', name: 'Longe', lat: -23.9, lng: -46.9);
+      final semGps = _store(id: 's3', name: 'Sem GPS');
+      final resultado = nearbyStores(
+        lat: -23.55,
+        lng: -46.63,
+        knownStores: [perto, longe, semGps],
+      );
+      expect(resultado.map((s) => s.id), ['s1']);
+    });
+
+    test('respeita o limite', () {
+      final lojas = [
+        for (var i = 0; i < 8; i++)
+          _store(
+            id: 's$i',
+            name: 'Loja $i',
+            lat: -23.55 - (i * 0.0001),
+            lng: -46.63,
+          ),
+      ];
+      final resultado =
+          nearbyStores(lat: -23.55, lng: -46.63, knownStores: lojas, limit: 3);
+      expect(resultado, hasLength(3));
+    });
+
+    test('sem mercado perto retorna lista vazia', () {
+      expect(
+        nearbyStores(lat: -23.55, lng: -46.63, knownStores: const []),
+        isEmpty,
+      );
+    });
+  });
 }
