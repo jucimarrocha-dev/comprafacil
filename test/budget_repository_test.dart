@@ -97,4 +97,27 @@ void main() {
     expect(byStore.single.store, 'Atacadão');
     expect(byStore.single.total, 8);
   });
+
+  test('compra arquivada continua contando no gasto do mês', () async {
+    // Reproduz o bug real: archiveOldCompleted() arquiva compras concluídas
+    // há mais de 24h só pra sumir da tela inicial -- isso não pode apagar
+    // o gasto já feito dos relatórios/orçamento (nem das sugestões
+    // preditivas de lembrete, testadas à parte). Filtrar só por `done`
+    // fazia o total cair pra zero um dia depois de toda compra.
+    final now = DateTime.now();
+    final listId = await listRepo.createList(name: 'Arquivada');
+    await listRepo.addItem(listId: listId, productName: 'Café', quantity: 1);
+    final entry = (await listRepo.watchItems(listId).first).single;
+    await listRepo.toggleItem(entry.item.id, checked: true, unitPrice: 15);
+    await listRepo.completeList(listId);
+    await listRepo.setStatus(listId, ListStatus.archived);
+
+    final spend =
+        await budgetRepo.watchMonthlySpend(now.year, now.month).first;
+    expect(spend, 15);
+
+    final byCategory =
+        await budgetRepo.watchSpendByCategory(now.year, now.month).first;
+    expect(byCategory.single.total, 15);
+  });
 }

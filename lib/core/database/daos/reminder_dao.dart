@@ -50,7 +50,11 @@ class ReminderDao extends DatabaseAccessor<AppDatabase>
       innerJoin(products, products.id.equalsExp(listItems.productId)),
     ])
           ..where(
-            shoppingLists.status.equalsValue(ListStatus.done) &
+            // Arquivada não é "não comprada" -- só saiu da tela inicial
+            // (limpeza automática 24h depois de concluída). Ignorar aqui
+            // esvaziava o histórico de compra de quase tudo depois de um dia.
+            (shoppingLists.status.equalsValue(ListStatus.done) |
+                    shoppingLists.status.equalsValue(ListStatus.archived)) &
                 shoppingLists.completedAt.isNotNull(),
           ))
         .get();

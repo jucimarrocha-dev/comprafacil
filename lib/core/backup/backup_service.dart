@@ -158,7 +158,10 @@ class BackupService {
       ),
     ])
       ..where(
-        _db.shoppingLists.status.equalsValue(ListStatus.done) &
+        // Arquivada não é "não comprada" -- só saiu da tela inicial
+        // (limpeza automática 24h depois de concluída).
+        (_db.shoppingLists.status.equalsValue(ListStatus.done) |
+                _db.shoppingLists.status.equalsValue(ListStatus.archived)) &
             _db.shoppingLists.completedAt.isNotNull(),
       )
       ..orderBy([OrderingTerm.desc(_db.shoppingLists.completedAt)]);

@@ -29,6 +29,16 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
   Future<void> updateBudget(String id, MonthlyBudgetsCompanion changes) =>
       (update(monthlyBudgets)..where((t) => t.id.equals(id))).write(changes);
 
+  /// Lista conta pro relatório se está concluída OU já foi arquivada --
+  /// arquivar só tira da tela inicial (limpeza automática 24h depois de
+  /// concluída, ver `archiveOldCompleted`), não desfaz a compra. Filtrar só
+  /// por `done` fazia o gasto reportado cair pra zero um dia depois de toda
+  /// compra -- é a mesma condição que já decide o cadeado de "somente
+  /// leitura" na tela da lista.
+  Expression<bool> get _isCompletedOrArchived =>
+      shoppingLists.status.equalsValue(ListStatus.done) |
+      shoppingLists.status.equalsValue(ListStatus.archived);
+
   /// Gasto real do mês: soma (qtd × preço) dos itens comprados em listas
   /// concluídas dentro do mês.
   Stream<double> watchMonthlySpend(int year, int month) {
@@ -46,7 +56,7 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
       innerJoin(shoppingLists, shoppingLists.id.equalsExp(listItems.listId)),
     ])
       ..where(
-        shoppingLists.status.equalsValue(ListStatus.done) &
+        _isCompletedOrArchived &
             shoppingLists.completedAt.isBiggerOrEqualValue(start) &
             shoppingLists.completedAt.isSmallerThanValue(end),
       );
@@ -77,7 +87,7 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
       leftOuterJoin(categories, categories.id.equalsExp(products.categoryId)),
     ])
       ..where(
-        shoppingLists.status.equalsValue(ListStatus.done) &
+        _isCompletedOrArchived &
             shoppingLists.completedAt.isBiggerOrEqualValue(start) &
             shoppingLists.completedAt.isSmallerThanValue(end),
       );
@@ -208,6 +218,6 @@ class BudgetDao extends DatabaseAccessor<AppDatabase> with _$BudgetDaoMixin {
       innerJoin(shoppingLists, shoppingLists.id.equalsExp(listItems.listId)),
       leftOuterJoin(products, products.id.equalsExp(listItems.productId)),
     ])
-      ..where(shoppingLists.status.equalsValue(ListStatus.done));
+      ..where(_isCompletedOrArchived);
   }
 }
