@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Um item da NFC-e, como devolvido pela Edge Function `nfce-parse`.
@@ -94,9 +96,17 @@ abstract final class NfceParseService {
   static Future<NfceParsedReceipt> parse(SupabaseClient client, Uri qrUrl) async {
     final FunctionResponse response;
     try {
-      response = await client.functions.invoke(
-        'nfce-parse',
-        body: {'url': qrUrl.toString()},
+      // supabase_flutter não põe timeout nenhum na chamada -- sem isto,
+      // uma rede ruim/servidor sem resposta deixa o app "travado" pra
+      // sempre, sem exceção nenhuma pra cair no Sentry (foi exatamente
+      // o que aconteceu num teste real).
+      response = await client.functions
+          .invoke('nfce-parse', body: {'url': qrUrl.toString()})
+          .timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw const NfceParseException(
+        'timeout',
+        'A consulta ao portal da SEFAZ demorou demais. Tente de novo.',
       );
     } on FunctionException catch (e) {
       final data = e.details;
