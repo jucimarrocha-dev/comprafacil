@@ -87,45 +87,56 @@ class _NfceImportScreenState extends ConsumerState<NfceImportScreen> {
               itemBuilder: (context, i) {
                 final row = _rows[i];
                 final item = row.item;
-                return CheckboxListTile(
-                  value: row.selected,
-                  onChanged: (v) =>
-                      setState(() => row.selected = v ?? false),
-                  title: Text(item.name ?? '(sem nome)'),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                final category = _categoryById(categories, row.categoryId);
+                return InkWell(
+                  onTap: () => setState(() => row.selected = !row.selected),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            '${_formatQty(item.quantity)} ${item.unit ?? ''} '
-                            '× ${formatCurrency(item.unitPrice ?? 0)}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
+                        Checkbox(
+                          value: row.selected,
+                          onChanged: (v) =>
+                              setState(() => row.selected = v ?? false),
                         ),
-                        DropdownButton<String?>(
-                          value: row.categoryId,
-                          underline: const SizedBox.shrink(),
-                          hint: const Text('Outros', style: TextStyle(fontSize: 13)),
-                          items: [
-                            for (final c in categories)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(
-                                  '${c.icon} ${c.name}',
-                                  style: const TextStyle(fontSize: 13),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.name ?? '(sem nome)'),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_formatQty(item.quantity)} ${item.unit ?? ''} '
+                                '× ${formatCurrency(item.unitPrice ?? 0)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 4),
+                              GestureDetector(
+                                onTap: () => _pickCategory(row, categories),
+                                child: Chip(
+                                  visualDensity: VisualDensity.compact,
+                                  label: Text(
+                                    category == null
+                                        ? '🏷️ Outros'
+                                        : '${category.icon} ${category.name}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
                                 ),
                               ),
-                          ],
-                          onChanged: (v) =>
-                              setState(() => row.categoryId = v),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          formatCurrency(_lineTotal(item)),
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
-                  ),
-                  secondary: Text(
-                    formatCurrency(_lineTotal(item)),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 );
               },
@@ -167,6 +178,30 @@ class _NfceImportScreenState extends ConsumerState<NfceImportScreen> {
     );
   }
 
+  Future<void> _pickCategory(
+    _ImportRow row,
+    List<Category> categories,
+  ) async {
+    final chosen = await showModalBottomSheet<String?>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final c in categories)
+              ListTile(
+                leading: Text(c.icon, style: const TextStyle(fontSize: 20)),
+                title: Text(c.name),
+                selected: c.id == row.categoryId,
+                onTap: () => Navigator.pop(context, c.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) setState(() => row.categoryId = chosen);
+  }
+
   Future<void> _import() async {
     setState(() => _importing = true);
     final repo = ref.read(shoppingListRepositoryProvider);
@@ -193,4 +228,12 @@ class _NfceImportScreenState extends ConsumerState<NfceImportScreen> {
 String _formatQty(double? q) {
   if (q == null) return '1';
   return q == q.roundToDouble() ? q.toInt().toString() : q.toString();
+}
+
+Category? _categoryById(List<Category> categories, String? id) {
+  if (id == null) return null;
+  for (final c in categories) {
+    if (c.id == id) return c;
+  }
+  return null;
 }

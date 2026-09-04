@@ -288,7 +288,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final client = ref.read(supabaseClientProvider);
       final receipt = await NfceParseService.parse(client, qr.url);
       if (!mounted) return;
-      Navigator.pop(context); // fecha o indicador de carregamento
+      Navigator.of(context, rootNavigator: true).pop(); // fecha o indicador de carregamento
       await Navigator.of(context, rootNavigator: true).push<bool>(
         MaterialPageRoute(
           builder: (_) => NfceImportScreen(listId: listId, receipt: receipt),
@@ -296,12 +296,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       );
     } on NfceParseException catch (e) {
       if (!mounted) return;
-      Navigator.pop(context);
+      Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
-      Navigator.pop(context);
+      Navigator.of(context, rootNavigator: true).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Não consegui consultar o cupom. Tente de novo.'),
