@@ -94,13 +94,38 @@ String? mapOpenFoodFactsCategory(List<String> tags) {
   if (tags.isEmpty) return null;
   final normalized =
       tags.map((t) => t.replaceFirst('pt:', '').toLowerCase()).toList();
+  return _matchKeywords(normalized);
+}
 
+/// Mesma heurística, mas contra o NOME do produto em vez de tags da OFF --
+/// usado quando não há tag nenhuma (ex.: item de nota fiscal, que só traz
+/// a descrição impressa no cupom).
+String? mapProductNameToCategory(String name) {
+  if (name.trim().isEmpty) return null;
+  return _matchKeywords([name.toLowerCase()]);
+}
+
+String? _matchKeywords(List<String> haystacks) {
   for (final entry in _categoryKeywords.entries) {
     final id = _categoryIdByName[entry.key];
     if (id == null) continue;
-    for (final tag in normalized) {
-      if (entry.value.any(tag.contains)) return id;
+    for (final text in haystacks) {
+      if (entry.value.any(text.contains)) return id;
     }
   }
   return null;
+}
+
+/// Quando nenhuma palavra-chave bate, sugere um nome de categoria legível
+/// a partir da tag mais específica da Open Food Facts (a taxonomia da OFF
+/// vem do mais genérico pro mais específico, então a última tag costuma
+/// ser a mais útil) -- em vez de cair sempre em "Outros", isso alimenta o
+/// cadastro automático (`findOrCreateCategoryByName`).
+String? suggestCategoryName(List<String> tags) {
+  if (tags.isEmpty) return null;
+  final raw = tags.last.replaceFirst('pt:', '').trim();
+  if (raw.isEmpty) return null;
+  final words = raw.split('-').where((w) => w.isNotEmpty);
+  if (words.isEmpty) return null;
+  return words.map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
 }

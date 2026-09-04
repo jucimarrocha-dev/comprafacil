@@ -86,6 +86,15 @@ abstract interface class ProductRepository {
   /// Cria uma categoria personalizada.
   Future<Category> createCategory({required String name, String icon});
 
+  /// Categoria pelo nome (case-insensitive) -- reaproveita se já existir,
+  /// cria se não. Usado pro cadastro automático de categoria (scanner de
+  /// código de barras e, futuramente, importação de nota fiscal) em vez de
+  /// jogar tudo em "Outros" quando a categoria sugerida não existe ainda.
+  Future<Category> findOrCreateCategoryByName({
+    required String name,
+    String icon,
+  });
+
   /// Atualiza a ficha do produto. [photoPath] só é gravado se não for null.
   Future<void> updateProduct(
     String id, {

@@ -14,6 +14,10 @@ abstract final class OpenFoodFactsService {
         String name,
         String? brand,
         String? categoryId,
+        // Preenchido só quando categoryId é null e a OFF trouxe alguma tag
+        // -- deixa o chamador decidir se cadastra a categoria automática
+        // (precisa do banco, que este service não acessa).
+        String? suggestedCategoryName,
         double? packageQuantity,
         String? packageUnit,
         String? imageUrl,
@@ -47,10 +51,13 @@ abstract final class OpenFoodFactsService {
           const [];
       final package = parsePackageQuantity(product['quantity'] as String?);
       final imageUrl = product['image_url'] as String?;
+      final categoryId = mapOpenFoodFactsCategory(categoryTags);
       return (
         name: name,
         brand: (brand?.isEmpty ?? true) ? null : brand,
-        categoryId: mapOpenFoodFactsCategory(categoryTags),
+        categoryId: categoryId,
+        suggestedCategoryName:
+            categoryId == null ? suggestCategoryName(categoryTags) : null,
         packageQuantity: package?.amount,
         packageUnit: package?.unit,
         imageUrl: (imageUrl?.isEmpty ?? true) ? null : imageUrl,

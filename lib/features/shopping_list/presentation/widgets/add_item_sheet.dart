@@ -300,11 +300,22 @@ class _AddItemSheetState extends ConsumerState<AddItemSheet> {
       _scannedBarcode = barcode;
       final info = await OpenFoodFactsService.fetch(barcode);
       if (info != null && mounted) {
+        // Nenhuma categoria existente bateu, mas a OFF trouxe uma tag --
+        // cadastra automaticamente em vez de deixar sem categoria (usuário
+        // sempre pode trocar depois no dropdown).
+        var categoryId = info.categoryId;
+        if (categoryId == null && info.suggestedCategoryName != null) {
+          final category = await ref
+              .read(productRepositoryProvider)
+              .findOrCreateCategoryByName(name: info.suggestedCategoryName!);
+          categoryId = category.id;
+        }
+        if (!mounted) return;
         setState(() {
           _selectedProduct = null;
           _name = info.name;
           _scannedBrand = info.brand;
-          _categoryId = info.categoryId;
+          _categoryId = categoryId;
           _scannedPackageQuantity = info.packageQuantity;
           _scannedPackageUnit = info.packageUnit;
           _scannedImageUrl = info.imageUrl;

@@ -37,6 +37,21 @@ class ProductDao extends DatabaseAccessor<AppDatabase> with _$ProductDaoMixin {
     return category;
   }
 
+  /// Reaproveita a categoria pelo nome (case-insensitive) em vez de criar
+  /// uma nova a cada scan/importação parecida -- mesmo padrão do
+  /// `StoreDao.findOrCreateByName` pra mercado.
+  Future<Category> findOrCreateCategoryByName(
+    String name, {
+    String icon = '🏷️',
+  }) async {
+    final existing = await (select(categories)
+          ..where((t) => t.name.lower().equals(name.toLowerCase()))
+          ..limit(1))
+        .getSingleOrNull();
+    if (existing != null) return existing;
+    return createCategory(name: name, icon: icon);
+  }
+
   Future<Category> getFallbackCategory() async {
     final all = await (select(categories)
           ..orderBy([(t) => OrderingTerm.desc(t.aisleOrder)])

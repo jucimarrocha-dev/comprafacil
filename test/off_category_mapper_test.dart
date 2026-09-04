@@ -42,4 +42,37 @@ void main() {
       expect(id, 'c1000000-0000-4000-8000-000000000005');
     });
   });
+
+  group('mapProductNameToCategory', () {
+    test('nome vazio retorna null', () {
+      expect(mapProductNameToCategory(''), isNull);
+    });
+
+    test('bate palavra-chave dentro do nome impresso no cupom', () {
+      final id = mapProductNameToCategory('Leite Ninho Ze 1l');
+      expect(id, 'c1000000-0000-4000-8000-000000000004');
+    });
+
+    test('nome sem palavra-chave conhecida retorna null', () {
+      expect(mapProductNameToCategory('Xyz Abc 123'), isNull);
+    });
+  });
+
+  group('suggestCategoryName', () {
+    test('lista vazia retorna null', () {
+      expect(suggestCategoryName([]), isNull);
+    });
+
+    test('usa a tag mais específica (última) e formata em título', () {
+      final name = suggestCategoryName([
+        'pt:produtos-para-animais',
+        'pt:produtos-de-limpeza-para-animais',
+      ]);
+      expect(name, 'Produtos De Limpeza Para Animais');
+    });
+
+    test('tag vazia depois de remover o prefixo retorna null', () {
+      expect(suggestCategoryName(['pt:']), isNull);
+    });
+  });
 }
